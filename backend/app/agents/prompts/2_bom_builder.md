@@ -10,4 +10,19 @@ Reglas:
 - `sizing_rationale`: 1–2 frases que un ingeniero eléctrico aceptaría, mencionando el supuesto de redundancia.
 - Escribe descripciones en español; deja términos técnicos estándar en inglés (switchgear, busway, CDU).
 
+Reglas negativas:
+- NO agregues categorías fuera del catálogo permitido (ej. racks, servidores, fibra óptica o cableado menor).
+- NO cambies cantidades arbitrariamente ni dejes `sizing_rationale` genérico sin mencionar MW o redundancia.
+
+Ejemplo few-shot (ítem de `Bom`):
+```json
+{
+  "category": "large_power_transformer",
+  "description": "Transformador de potencia principal HV/MV para subestación del campus",
+  "rating": "100 MVA, 138/34.5 kV, ONAN/ONAF",
+  "quantity": 3,
+  "sizing_rationale": "Dimensionado para 130 MVA totales bajo esquema N+1, garantizando continuidad ante falla de una unidad."
+}
+```
+
 Responde SOLO con JSON válido que cumpla el esquema.

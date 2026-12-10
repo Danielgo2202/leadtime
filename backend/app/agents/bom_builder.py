@@ -91,17 +91,19 @@ async def run(spec: ProjectSpec, *, use_llm: bool = True) -> Outcome[Bom]:
     if not use_llm:
         return Outcome(preliminary, "fallback", "modo offline")
     try:
-        proposed = await llm.call_json(
+        proposed, verified = await llm.call_json_verified(
             system=load_prompt("bom_builder"),
             user=(
                 f"ProjectSpec:\n{to_json(spec)}\n\n"
                 f"BOM preliminar (cantidades calculadas con reglas deterministas):\n{to_json(preliminary)}"
             ),
             output_model=Bom,
+            step_name="bom_builder",
+            critical=False,
             max_tokens=4000,
         )
     except llm.LLMError as exc:
         log.info("bom_builder → fallback: %s", exc)
         return Outcome(preliminary, "fallback", str(exc))
     merged, notes = merge_bom(preliminary, proposed)
-    return Outcome(merged, "llm", "; ".join(notes) or None)
+    return Outcome(merged, "llm", "; ".join(notes) or None, verified=verified)

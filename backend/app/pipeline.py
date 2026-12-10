@@ -36,7 +36,8 @@ T = TypeVar("T")
 def _describe(outcome: Outcome[Any], label: str) -> str:
     if outcome.fallback:
         return f"{label} (fallback determinista: {outcome.note or 'sin detalle'})"
-    return f"{label} (LLM)" + (f" — ajustes: {outcome.note}" if outcome.note else "")
+    tag = "LLM · doble validación" if outcome.verified else "LLM"
+    return f"{label} ({tag})" + (f" — ajustes: {outcome.note}" if outcome.note else "")
 
 
 class _Run:
@@ -93,7 +94,13 @@ async def run_pipeline(
     today = today or date.today()
     use_llm = llm.llm_available() if use_llm is None else (use_llm and llm.llm_available())
     run = _Run(on_event, today, use_llm)
-    mode = f"modo LLM ({llm.get_provider()}/{llm.get_model()})" if use_llm else "modo determinista (sin LLM)"
+    dv = llm.get_double_validate_mode()
+    dv_suffix = f", doble validación: {dv}" if dv != "off" else ""
+    mode = (
+        f"modo LLM ({llm.get_provider()}/{llm.get_model()}{dv_suffix})"
+        if use_llm
+        else "modo determinista (sin LLM)"
+    )
 
     # ---------------------------------------------------------------- 1. spec
     await run.emit("spec", "running", message=f"Interpretando el proyecto — {mode}")
