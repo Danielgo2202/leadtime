@@ -1,15 +1,28 @@
-import { CATEGORY_LABEL, SUPPLIER_SOURCE_LABEL, SUPPLIER_TYPE_LABEL, SUPPLIER_TYPE_STYLE } from "@/lib/labels";
-import type { Category, SupplierShortlist } from "@/lib/types";
+import {
+  CATEGORY_LABEL,
+  CATEGORY_PURPOSE,
+  SUPPLIER_SOURCE_LABEL,
+  SUPPLIER_TYPE_HELP,
+  SUPPLIER_TYPE_LABEL,
+  SUPPLIER_TYPE_STYLE,
+} from "@/lib/labels";
+import type { Category, SupplierShortlist, SupplierType } from "@/lib/types";
 import { Badge, Panel, Spinner } from "./ui";
 
-function safeUrl(url: string | null): string | null {
-  if (!url) return null;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
-  } catch {
-    return null;
-  }
+const TYPES: SupplierType[] = ["oem", "refurbished", "rental", "distributor"];
+
+/** Qué significa cada etiqueta de proveedor. */
+export function SupplierLegend() {
+  return (
+    <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {TYPES.map((t) => (
+        <div key={t} className="rounded-lg border border-white/10 bg-black/20 px-3.5 py-3">
+          <Badge className={SUPPLIER_TYPE_STYLE[t]}>{SUPPLIER_TYPE_LABEL[t]}</Badge>
+          <p className="mt-1.5 text-sm leading-snug text-zinc-400">{SUPPLIER_TYPE_HELP[t]}</p>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export function SupplierCards({
@@ -22,83 +35,75 @@ export function SupplierCards({
   pending: boolean;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {categories.map((cat) => {
         const sl = shortlists[cat];
         return (
-          <Panel key={cat} className="flex flex-col p-4">
-            <div className="mb-3 flex items-center justify-between border-b border-white/[0.06] pb-2">
-              <h3 className="text-sm font-semibold text-zinc-100">{CATEGORY_LABEL[cat]}</h3>
-              {sl ? (
-                <span className="font-mono text-xs tabular-nums text-zinc-400">{sl.suppliers.length} opciones</span>
-              ) : pending ? (
-                <Spinner />
-              ) : null}
+          <Panel key={cat} className="flex flex-col p-5">
+            <div className="mb-3 border-b border-white/5 pb-3">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="text-[17px] font-semibold leading-snug text-zinc-50">{CATEGORY_LABEL[cat]}</h3>
+                {sl ? (
+                  <span className="shrink-0 text-sm text-zinc-500">{sl.suppliers.length} opciones</span>
+                ) : pending ? (
+                  <Spinner />
+                ) : null}
+              </div>
+              <p className="mt-0.5 text-sm leading-snug text-zinc-500">{CATEGORY_PURPOSE[cat]}</p>
             </div>
             {!sl && (
               <div className="space-y-2">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-10 animate-pulse rounded bg-white/[0.03] motion-reduce:animate-none" />
+                  <div key={i} className="h-10 animate-pulse rounded bg-white/[0.03]" />
                 ))}
               </div>
             )}
             {sl && (
               <ul className="space-y-2.5">
-                {sl.suppliers.map((s) => {
-                  const href = safeUrl(s.url);
-                  return (
-                    <li key={s.name} className="animate-fade-up rounded-md border border-white/[0.06] bg-black/25 p-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold text-zinc-100 [overflow-wrap:anywhere]" title={s.name}>
-                            {href ? (
-                              <a
-                                href={href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded text-zinc-100 transition-colors duration-150 hover:text-amber-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 motion-reduce:transition-none"
-                              >
-                                <span>{s.name}</span>
-                                <svg viewBox="0 0 20 20" fill="currentColor" className="h-3.5 w-3.5 shrink-0 text-zinc-400" aria-hidden="true">
-                                  <path
-                                    fillRule="evenodd"
-                                    d="M4.25 5.5a.75.75 0 0 0-.75.75v8.5c0 .414.336.75.75.75h8.5a.75.75 0 0 0 .75-.75v-4a.75.75 0 0 1 1.5 0v4A2.25 2.25 0 0 1 12.75 17h-8.5A2.25 2.25 0 0 1 2 14.75v-8.5A2.25 2.25 0 0 1 4.25 4h5a.75.75 0 0 1 0 1.5h-5Zm7.25-.75a.75.75 0 0 1 .75-.75h3.5a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0V6.31l-5.47 5.47a.75.75 0 1 1-1.06-1.06l5.47-5.47H12.25a.75.75 0 0 1-.75-.75Z"
-                                    clipRule="evenodd"
-                                  />
-                                </svg>
-                              </a>
-                            ) : (
-                              s.name
-                            )}
-                          </div>
-                          <div className="font-mono text-[11px] text-zinc-400">
-                            {s.hq_country}
-                          </div>
+                {sl.suppliers.map((s) => (
+                  <li key={s.name} className="animate-fade-up rounded-lg border border-white/5 bg-black/25 p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-[15px] font-semibold text-zinc-100 [overflow-wrap:anywhere]">
+                          {s.url ? (
+                            <a href={s.url} target="_blank" rel="noreferrer" className="rounded hover:text-amber-300 hover:underline">
+                              {s.name}
+                              <span aria-hidden> ↗</span>
+                              <span className="sr-only"> (abre en otra pestaña)</span>
+                            </a>
+                          ) : (
+                            s.name
+                          )}
                         </div>
-                        <Badge className={SUPPLIER_TYPE_STYLE[s.supplier_type]}>
-                          {SUPPLIER_TYPE_LABEL[s.supplier_type]}
-                        </Badge>
+                        <div className="text-xs text-zinc-500">
+                          Sede: {s.hq_country}
+                        </div>
                       </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">{s.why_relevant}</p>
-                      {s.lead_time_signal && (
-                        <p className="mt-1.5 flex gap-1.5 text-xs leading-relaxed text-amber-200/85">
-                          <span className="mt-[5px] h-1 w-1 shrink-0 rounded-full bg-amber-400" aria-hidden="true" />
-                          <span>{s.lead_time_signal}</span>
-                        </p>
-                      )}
-                      <div className="mt-2">
-                        <span
-                          className={`inline-flex items-center rounded px-1.5 py-px font-mono text-[11px] ring-1 ring-inset ${
-                            s.source === "web" ? "text-sky-300 ring-sky-400/40" : "text-zinc-300 ring-white/15"
-                          }`}
-                          title={s.source === "web" ? "Encontrado con búsqueda web: verificar con el proveedor" : "De data/seed_suppliers.json"}
-                        >
-                          {SUPPLIER_SOURCE_LABEL[s.source]}
-                        </span>
-                      </div>
-                    </li>
-                  );
-                })}
+                      <Badge className={SUPPLIER_TYPE_STYLE[s.supplier_type]} title={SUPPLIER_TYPE_HELP[s.supplier_type]}>{SUPPLIER_TYPE_LABEL[s.supplier_type]}</Badge>
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">{s.why_relevant}</p>
+                    {s.lead_time_signal && (
+                      <p className="mt-1.5 flex gap-1.5 text-sm leading-relaxed text-amber-200/90">
+                        <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" aria-hidden />
+                        {s.lead_time_signal}
+                      </p>
+                    )}
+                    <div className="mt-2">
+                      <span
+                        className={`inline-flex rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${
+                          s.source === "web" ? "text-sky-300 ring-sky-400/40" : "text-zinc-300 ring-white/15"
+                        }`}
+                        title={
+                          s.source === "web"
+                            ? "Encontrado con búsqueda web: confirma los datos con el proveedor"
+                            : "Proveedor de nuestro catálogo revisado"
+                        }
+                      >
+                        {SUPPLIER_SOURCE_LABEL[s.source]}
+                      </span>
+                    </div>
+                  </li>
+                ))}
               </ul>
             )}
           </Panel>

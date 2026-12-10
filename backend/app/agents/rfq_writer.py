@@ -78,7 +78,7 @@ async def run(
     if not use_llm:
         return Outcome(fallback, "fallback", "modo offline")
     try:
-        proposed = await llm.call_json(
+        proposed, verified = await llm.call_json_verified(
             system=load_prompt("rfq_writer"),
             user=(
                 f"ProjectSpec:\n{to_json(spec)}\n\n"
@@ -88,6 +88,8 @@ async def run(
                 f"Asunto sugerido: {fallback.subject}"
             ),
             output_model=Rfq,
+            step_name=f"rfq_writer[{bom_item.category.value}]",
+            critical=True,
             max_tokens=1500,
         )
     except llm.LLMError as exc:
@@ -101,4 +103,4 @@ async def run(
             "body": proposed.body.strip() or fallback.body,
         }
     )
-    return Outcome(rfq, "llm")
+    return Outcome(rfq, "llm", verified=verified)

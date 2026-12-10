@@ -74,7 +74,7 @@ def test_far_target_is_low_and_empty_critical_path():
     report = build_risk_report(build_bom(spec).items, spec, TODAY)
     assert all(i.risk == RiskLevel.low for i in report.items)
     assert report.critical_path == []
-    assert report.summary.startswith("Para energizar en junio de 2032, debes ordenar")
+    assert report.summary.startswith("Para energizar en junio de 2032, hay que pedir")
 
 
 def test_critical_path_excludes_medium_low():

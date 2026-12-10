@@ -9,4 +9,21 @@ Reglas:
 - `source` = "web" y `url` obligatoria si el dato viene de búsqueda web.
 - No incluyas proveedores que no fabriquen/vendan esa categoría.
 
+Reglas negativas:
+- NO inventes semanas o meses exactos en `lead_time_signal` si no están en los datos semilla o en una fuente web.
+- NO uses `source="web"` sin una `url` real y verificable.
+
+Ejemplo few-shot (`Supplier` en shortlist):
+```json
+{
+  "name": "WEG",
+  "hq_country": "BR",
+  "supplier_type": "oem",
+  "why_relevant": "Alternativa de nearshoring con planta en México para transformadores de potencia de 138 kV destinados al campus en Texas.",
+  "lead_time_signal": null,
+  "source": "seed",
+  "url": null
+}
+```
+
 Responde SOLO con JSON válido que cumpla el esquema.

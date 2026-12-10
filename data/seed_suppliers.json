@@ -6,7 +6,7 @@
     {"name": "GE Vernova / Prolec GE", "hq_country": "US", "supplier_type": "oem", "categories": ["large_power_transformer", "mv_transformer"], "notes": "Prolec GE fabrica en Monterrey, México: opción de nearshoring para proyectos en EE. UU. y México."},
     {"name": "HD Hyundai Electric", "hq_country": "KR", "supplier_type": "oem", "categories": ["large_power_transformer", "mv_switchgear"], "notes": "Fabricante coreano con planta de transformadores en Alabama, EE. UU."},
     {"name": "Hyosung Heavy Industries", "hq_country": "KR", "supplier_type": "oem", "categories": ["large_power_transformer", "mv_switchgear"], "notes": "Fabricante coreano con planta de transformadores en Memphis, Tennessee."},
-    {"name": "LS Electric", "hq_country": "KR", "supplier_type": "oem", "categories": ["large_power_transformer", "mv_transformer", "mv_switchgear", "lv_switchgear"], "notes": "Alternativa coreana en distribución eléctrica de MV/LV."},
+    {"name": "LS Electric", "hq_country": "KR", "supplier_type": "oem", "categories": ["large_power_transformer", "mv_transformer", "mv_switchgear", "lv_switchgear"], "notes": "Alternativa coreana en equipos eléctricos de media y baja tensión."},
     {"name": "WEG", "hq_country": "BR", "supplier_type": "oem", "categories": ["large_power_transformer", "mv_transformer"], "notes": "Fabricante brasileño con operaciones de transformadores en Brasil, México y EE. UU."},
     {"name": "Virginia Transformer Corp", "hq_country": "US", "supplier_type": "oem", "categories": ["large_power_transformer", "mv_transformer"], "notes": "Fabricante independiente estadounidense de transformadores de potencia y distribución."},
     {"name": "Pennsylvania Transformer Technology", "hq_country": "US", "supplier_type": "oem", "categories": ["large_power_transformer", "mv_transformer"], "notes": "Fabricante estadounidense de transformadores de potencia."},
@@ -34,11 +34,11 @@
     {"name": "Trane", "hq_country": "IE", "supplier_type": "oem", "categories": ["chiller"], "notes": "Chillers de gran tonelaje."},
     {"name": "Carrier", "hq_country": "US", "supplier_type": "oem", "categories": ["chiller"], "notes": "Chillers enfriados por aire y por agua."},
     {"name": "Johnson Controls (YORK)", "hq_country": "IE", "supplier_type": "oem", "categories": ["chiller"], "notes": "Chillers YORK para data centers."},
-    {"name": "Daikin Applied", "hq_country": "JP", "supplier_type": "oem", "categories": ["chiller"], "notes": "Chillers y sistemas HVAC de gran escala."},
+    {"name": "Daikin Applied", "hq_country": "JP", "supplier_type": "oem", "categories": ["chiller"], "notes": "Chillers y sistemas de climatización de gran escala."},
     {"name": "Sunbelt Solomon", "hq_country": "US", "supplier_type": "refurbished", "categories": ["large_power_transformer", "mv_transformer"], "notes": "Venta, renta y reacondicionamiento de transformadores: puente mientras llega el equipo nuevo."},
     {"name": "Aggreko", "hq_country": "GB", "supplier_type": "rental", "categories": ["generator", "chiller"], "notes": "Renta de generación temporal y enfriamiento: puente para energizar por fases."},
     {"name": "United Rentals (Power & HVAC)", "hq_country": "US", "supplier_type": "rental", "categories": ["generator", "chiller"], "notes": "Renta de generadores y equipos de climatización."},
     {"name": "Graybar", "hq_country": "US", "supplier_type": "distributor", "categories": ["lv_switchgear", "busway", "mv_transformer"], "notes": "Distribuidor eléctrico; a veces tiene inventario disponible."},
-    {"name": "Cleveland-Cliffs (Butler Works)", "hq_country": "US", "supplier_type": "oem", "categories": [], "notes": "Único productor de acero eléctrico de grano orientado (GOES) en EE. UU. Contexto de materia prima, no se cotiza directamente."}
+    {"name": "Cleveland-Cliffs (Butler Works)", "hq_country": "US", "supplier_type": "oem", "categories": [], "notes": "Único productor en EE. UU. del acero especial para transformadores. Contexto de materia prima, no se cotiza directamente."}
   ]
 }

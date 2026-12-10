@@ -116,3 +116,18 @@ async def test_pipeline_with_fake_llm_falls_back_on_garbage(monkeypatch):
         if e.status == "done" and e.step != "done" and not (e.step == "risk" and e.category)
     ]
     assert done_msgs and all("fallback determinista" in m for m in done_msgs)
+
+
+@pytest.mark.parametrize(
+    ("scenario_id", "expected"),
+    [
+        ("hyperscale_texas", {"critical": 8, "high": 1}),                      # caso urgente
+        ("colo_virginia", {"critical": 2, "high": 1, "medium": 1, "low": 4}),  # junio 2029
+        ("edge_mexico", {"critical": 1, "high": 1, "medium": 1, "low": 6}),    # septiembre 2029
+    ],
+)
+async def test_demo_scenarios_risk_mix(scenario_id, expected):
+    from collections import Counter
+
+    result = await pipeline.run_pipeline(scenario_id=scenario_id, today=TODAY, use_llm=False)
+    assert dict(Counter(i.risk.value for i in result.risk.items)) == expected

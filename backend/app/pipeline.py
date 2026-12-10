@@ -24,7 +24,8 @@ from app.agents import bom_builder, rfq_writer, risk_analyst, spec_parser, suppl
 from app.agents.base import Outcome
 from app.bom_rules import build_bom
 from app.schemas import (
-    AnalysisResult, BomItem, Category, ProjectSpec, RiskItem, Rfq, StreamEvent, SupplierShortlist,
+    AnalysisResult, BomItem, Category, ProjectSpec, RiskItem, Rfq, SpecInput, StreamEvent,
+    SupplierShortlist,
 )
 
 log = logging.getLogger("leadtime.pipeline")
@@ -36,7 +37,8 @@ T = TypeVar("T")
 def _describe(outcome: Outcome[Any], label: str) -> str:
     if outcome.fallback:
         return f"{label} (fallback determinista: {outcome.note or 'sin detalle'})"
-    return f"{label} (LLM)" + (f" — ajustes: {outcome.note}" if outcome.note else "")
+    tag = "LLM · doble validación" if outcome.verified else "LLM"
+    return f"{label} ({tag})" + (f" — ajustes: {outcome.note}" if outcome.note else "")
 
 
 class _Run:
@@ -87,32 +89,49 @@ async def run_pipeline(
     today: date | None = None,
     use_llm: bool | None = None,
     on_event: EventHandler | None = None,
+    spec_input: SpecInput | None = None,
 ) -> AnalysisResult:
-    """Corre el análisis completo. `use_llm=None` → usa LLM solo si hay API key."""
+    """Corre el análisis completo. `use_llm=None` → usa LLM solo si hay API key.
+
+    Prioridad de entrada: `spec_input` (formulario, sin LLM) > `scenario_id` > `text`.
+    """
     started = time.perf_counter()
     today = today or date.today()
     use_llm = llm.llm_available() if use_llm is None else (use_llm and llm.llm_available())
     run = _Run(on_event, today, use_llm)
-    mode = f"modo LLM ({llm.get_provider()}/{llm.get_model()})" if use_llm else "modo determinista (sin LLM)"
+    dv = llm.get_double_validate_mode()
+    dv_suffix = f", doble validación: {dv}" if dv != "off" else ""
+    mode = (
+        f"modo LLM ({llm.get_provider()}/{llm.get_model()}{dv_suffix})"
+        if use_llm
+        else "modo determinista (sin LLM)"
+    )
 
     # ---------------------------------------------------------------- 1. spec
-    await run.emit("spec", "running", message=f"Interpretando el proyecto — {mode}")
-    try:
-        source_text = spec_parser.resolve_input(text, scenario_id)
-    except (KeyError, ValueError) as exc:
-        await run.emit("spec", "error", message=str(exc))
-        raise
-    spec_out = await run.guarded(
-        "spec", None,
-        lambda: spec_parser.run(source_text, today=today, use_llm=use_llm),
-        lambda: spec_parser.parse_spec_text(source_text, today),
-    )
-    spec: ProjectSpec = spec_out.value
-    await run.emit("spec", "done", data=spec.model_dump(mode="json"),
-                   message=_describe(spec_out, "Especificación lista"))
+    if spec_input is not None:
+        # Formulario: conversión determinista, nunca llama al LLM.
+        await run.emit("spec", "running", message=f"Leyendo datos del formulario — {mode}")
+        spec = spec_parser.spec_from_input(spec_input, today)
+        await run.emit("spec", "done", data=spec.model_dump(mode="json"),
+                       message="Especificación lista (datos del formulario, sin LLM)")
+    else:
+        await run.emit("spec", "running", message=f"Interpretando el proyecto — {mode}")
+        try:
+            source_text = spec_parser.resolve_input(text, scenario_id)
+        except (KeyError, ValueError) as exc:
+            await run.emit("spec", "error", message=str(exc))
+            raise
+        spec_out = await run.guarded(
+            "spec", None,
+            lambda: spec_parser.run(source_text, today=today, use_llm=use_llm),
+            lambda: spec_parser.parse_spec_text(source_text, today),
+        )
+        spec = spec_out.value
+        await run.emit("spec", "done", data=spec.model_dump(mode="json"),
+                       message=_describe(spec_out, "Especificación lista"))
 
     # ----------------------------------------------------------------- 2. bom
-    await run.emit("bom", "running", message="Dimensionando equipos de largo lead time")
+    await run.emit("bom", "running", message="Calculando qué equipos de entrega lenta necesitas y cuántos")
     bom_out = await run.guarded(
         "bom", None,
         lambda: bom_builder.run(spec, use_llm=use_llm),
@@ -208,11 +227,13 @@ async def stream_pipeline(
     *,
     today: date | None = None,
     use_llm: bool | None = None,
+    spec_input: SpecInput | None = None,
 ) -> AsyncIterator[StreamEvent]:
     """Versión async-generator (para SSE). Errores fatales → evento final done/error."""
     queue: asyncio.Queue[Any] = asyncio.Queue()
     task = asyncio.create_task(
-        run_pipeline(text, scenario_id, today=today, use_llm=use_llm, on_event=queue.put)
+        run_pipeline(text, scenario_id, today=today, use_llm=use_llm, on_event=queue.put,
+                     spec_input=spec_input)
     )
     task.add_done_callback(lambda _t: queue.put_nowait(_SENTINEL))
     try:

@@ -15,11 +15,36 @@ export type AgentStep = "spec" | "bom" | "suppliers" | "risk" | "rfq";
 export type AgentStatus = "pending" | StreamStatus;
 
 export const AGENT_STEPS: { step: AgentStep; title: string; subtitle: string; perCategory: boolean }[] = [
-  { step: "spec", title: "Spec", subtitle: "Interpreta el proyecto", perCategory: false },
-  { step: "bom", title: "BOM", subtitle: "Dimensiona equipos", perCategory: false },
-  { step: "suppliers", title: "Proveedores", subtitle: "Busca alternativas", perCategory: true },
-  { step: "risk", title: "Riesgo", subtitle: "Calcula fechas límite", perCategory: true },
-  { step: "rfq", title: "RFQs", subtitle: "Redacta solicitudes", perCategory: true },
+  {
+    step: "spec",
+    title: "Entendiendo tu proyecto",
+    subtitle: "Ordena los datos y completa lo que falta con supuestos razonables.",
+    perCategory: false,
+  },
+  {
+    step: "bom",
+    title: "Calculando equipos necesarios",
+    subtitle: "Estima qué equipos grandes necesitas y cuántos de cada uno.",
+    perCategory: false,
+  },
+  {
+    step: "suppliers",
+    title: "Buscando proveedores",
+    subtitle: "Fabricantes, revendedores, equipos reacondicionados y de renta.",
+    perCategory: true,
+  },
+  {
+    step: "risk",
+    title: "Evaluando riesgos de plazos",
+    subtitle: "Calcula cuándo hay que pedir cada equipo para llegar a tiempo.",
+    perCategory: true,
+  },
+  {
+    step: "rfq",
+    title: "Redactando solicitudes de cotización",
+    subtitle: "Prepara correos listos para pedir precio y plazo a cada proveedor.",
+    perCategory: true,
+  },
 ];
 
 /** Origen del resultado de un paso, leído de `message`: "(LLM)" o "fallback determinista: <motivo>". */
@@ -137,12 +162,12 @@ export function reduceEvent(state: AnalysisState, ev: StreamEvent): AnalysisStat
       (Object.keys(steps) as AgentStep[]).forEach((k) => {
         if (steps[k].status === "running") steps[k] = { ...steps[k], status: "error", running: [] };
       });
-      return { ...state, steps, phase: "error", error: ev.message || "Error en el análisis" };
+      return { ...state, steps, phase: "error", error: ev.message || "El análisis no pudo completarse. Vuelve a intentar en un momento." };
     }
     if (ev.status !== "done") return state;
     const result = ev.data as unknown as AnalysisResult | undefined;
     if (!isObj(result) || !isObj(result.risk) || !Array.isArray(result.rfqs)) {
-      return { ...state, phase: "error", error: "El backend terminó sin devolver un resultado válido." };
+      return { ...state, phase: "error", error: "El servidor de análisis terminó sin devolver un resultado. Vuelve a intentar en un momento." };
     }
     return finalize(state, result, ev.message);
   }

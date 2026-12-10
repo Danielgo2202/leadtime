@@ -29,6 +29,9 @@ Severidad: **P0** bloquea a usuarios · **P1** incumple la guía de marca o la c
 | 16 | P2 | Datos | Fechas y contadores sin `tabular-nums`: los números "bailan" durante el streaming. | varios | `tabular-nums` en `font-mono`. |
 | 17 | P2 | Desbordes | URLs y nombres largos de proveedores se truncan sin poder leerse completos. | `SupplierCards.tsx` | `overflow-wrap: anywhere`. |
 
+## Integración con el formulario guiado (main, 6ddd58e)
+El rediseño de Daniel (formulario guiado, glosario, modo presentación y textos para público no técnico) entró a `main` con rejillas fijas y sin las funciones de F2. Al integrar `main` en `feat/f2-ui-ux` se conservó su versión y se reaplicó encima: estado del motor en el header, stepper en dos fases con marca de doble validación, filtro por nivel del semáforo en tabla y calendario, exportación `.md`/`.json` y copia en Markdown de los RFQs, badge de fuente en proveedores, filas expandibles con teclado, paleta de marca y layout responsive (formulario incluido) sin desborde a 375 px.
+
 ## Lo que se conserva
 - Estética *Industrial Cockpit* (fondo con retícula, acento ámbar, Geist Sans/Mono): coincide con la guía.
 - Aviso fijo *"Estimaciones para planificación; validar con proveedores."*.

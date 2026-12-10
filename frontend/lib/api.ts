@@ -1,4 +1,4 @@
-import type { AnalysisResult, AnalyzeRequest, Category, Health, Scenario, StreamEvent } from "./types";
+import type { AnalysisResult, AnalyzeRequest, Category, Health, Pace, Scenario, SpecInput, StreamEvent } from "./types";
 
 /** Backend real por defecto; el mock solo se activa con NEXT_PUBLIC_USE_MOCK=1. */
 export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "1";
@@ -8,7 +8,48 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:800
 
 /** Mismo límite que backend/app/main.py (MAX_TEXT_CHARS). Python cuenta code points. */
 export const MAX_TEXT_CHARS = 5000;
-export const BACKEND_START_CMD = "cd backend && .venv/Scripts/python -m uvicorn app.main:app --port 8000";
+
+/** Puerto del backend derivado de API_URL (para el comando de arranque que se muestra al administrador). */
+export const API_PORT: string = (() => {
+  try {
+    const u = new URL(API_URL);
+    return u.port || (u.protocol === "https:" ? "443" : "80");
+  } catch {
+    return "8000";
+  }
+})();
+export const BACKEND_START_CMD = `cd backend && .venv/Scripts/python -m uvicorn app.main:app --port ${API_PORT}`;
+
+/** Mensajes para el público (sin jerga ni detalles de red). */
+export const OFFLINE_MESSAGE =
+  "No podemos conectar con el servidor de análisis. Revisa que esté encendido y vuelve a intentar.";
+export const CONNECTION_LOST_MESSAGE =
+  "Se perdió la conexión con el servidor de análisis a mitad del proceso. Vuelve a intentar en un momento.";
+
+/** ¿Es un error de red / servidor apagado (y no un error con mensaje propio)? */
+export function isNetworkError(e: unknown): boolean {
+  if (!(e instanceof Error)) return false;
+  if (e.name === "TimeoutError" || e.name === "AbortError") return true;
+  const m = e.message.toLowerCase();
+  return (
+    e.name === "TypeError" &&
+    (m.includes("failed to fetch") || m.includes("networkerror") || m.includes("load failed") || m.includes("network"))
+  );
+}
+
+/** Traduce cualquier error a un texto corto en español apto para el público. */
+export function friendlyError(e: unknown): string {
+  if (isNetworkError(e)) return OFFLINE_MESSAGE;
+  if (e instanceof Error && /HTTP \d+/.test(e.message)) {
+    return "El servidor de análisis respondió con un error. Vuelve a intentar en un momento.";
+  }
+  return OFFLINE_MESSAGE;
+}
+
+/** Detalle técnico en bruto (solo para el bloque "Detalles técnicos"). */
+export function technicalError(e: unknown): string {
+  return e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+}
 
 /** Longitud tal como la mide el backend: `len(text.strip())` en Python (code points, no UTF-16). */
 export function textLength(text: string): number {
@@ -57,6 +98,7 @@ export async function getHealth(timeoutMs = 4000): Promise<Health> {
       web_search: false,
       mode: "mock",
       reason: "NEXT_PUBLIC_USE_MOCK=1: datos simulados",
+      demo_pacing: false,
     };
   }
   const res = await fetch(`${API_URL}/api/health`, { signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
@@ -78,16 +120,38 @@ export async function getScenarios(): Promise<Scenario[]> {
   return Array.isArray(json) ? (json as Scenario[]) : [];
 }
 
+/**
+ * Ejemplos de respaldo (mocks/scenarios.json) para cuando el backend no responde: los botones de
+ * ejemplo siguen visibles, pero analizar requiere el backend (no se simulan resultados).
+ */
+export async function getFallbackScenarios(): Promise<Scenario[]> {
+  const mod = await import("@/mocks/scenarios.json");
+  return mod.default as Scenario[];
+}
+
 // ---------------------------------------------------------------------------
 // Streaming del análisis
 // ---------------------------------------------------------------------------
-export function streamAnalysis(req: AnalyzeRequest, onEvent: (ev: StreamEvent) => void): Unsubscribe {
+export interface StreamOptions {
+  /** Ritmo del stream. Sin valor, el backend usa su default (`/api/health.demo_pacing`). */
+  pace?: Pace;
+}
+
+/**
+ * Prioridad igual que el backend: spec > scenario_id > text.
+ * `spec` viaja como JSON url-encoded en `?spec=`; JSON inválido → un único done/error.
+ */
+export function streamAnalysis(
+  req: AnalyzeRequest,
+  onEvent: (ev: StreamEvent) => void,
+  opts: StreamOptions = {},
+): Unsubscribe {
   // Validación en cliente (el backend responde lo mismo con done/error, pero evitamos el viaje).
-  if (!req.scenario_id) {
+  if (!req.spec && !req.scenario_id) {
     const len = textLength(req.text ?? "");
     const reason =
       len === 0
-        ? "Describe el proyecto o elige un escenario demo."
+        ? "Describe tu proyecto o elige uno de los ejemplos."
         : len > MAX_TEXT_CHARS
           ? `La descripción es demasiado larga (${len} caracteres; máximo ${MAX_TEXT_CHARS}).`
           : null;
@@ -96,13 +160,21 @@ export function streamAnalysis(req: AnalyzeRequest, onEvent: (ev: StreamEvent) =
       return () => clearTimeout(t);
     }
   }
-  return USE_MOCK ? streamMock(onEvent) : streamReal(req, onEvent);
+  return USE_MOCK ? streamMock(onEvent, req.spec ?? null, opts.pace) : streamReal(req, onEvent, opts);
 }
 
-function streamReal(req: AnalyzeRequest, onEvent: (ev: StreamEvent) => void): Unsubscribe {
+/** Query string del stream (exportada para pruebas). */
+export function streamParams(req: AnalyzeRequest, opts: StreamOptions = {}): URLSearchParams {
   const params = new URLSearchParams();
-  if (req.scenario_id) params.set("scenario_id", req.scenario_id);
+  if (req.spec) params.set("spec", JSON.stringify(req.spec));
+  else if (req.scenario_id) params.set("scenario_id", req.scenario_id);
   else params.set("text", (req.text ?? "").trim());
+  if (opts.pace) params.set("pace", opts.pace);
+  return params;
+}
+
+function streamReal(req: AnalyzeRequest, onEvent: (ev: StreamEvent) => void, opts: StreamOptions): Unsubscribe {
+  const params = streamParams(req, opts);
 
   const es = new EventSource(`${API_URL}/api/analyze/stream?${params.toString()}`);
   let finished = false;
@@ -135,10 +207,7 @@ function streamReal(req: AnalyzeRequest, onEvent: (ev: StreamEvent) => void): Un
     onEvent({
       step: "done",
       status: "error",
-      message:
-        received === 0
-          ? `No se pudo conectar con el backend (${API_URL}). Arráncalo con: ${BACKEND_START_CMD}`
-          : `Se perdió la conexión con el backend (${API_URL}) durante el análisis.`,
+      message: received === 0 ? OFFLINE_MESSAGE : CONNECTION_LOST_MESSAGE,
     });
   };
 
@@ -146,19 +215,37 @@ function streamReal(req: AnalyzeRequest, onEvent: (ev: StreamEvent) => void): Un
 }
 
 /** SSE simulado con la misma convención que el backend real (solo con NEXT_PUBLIC_USE_MOCK=1). */
-function streamMock(onEvent: (ev: StreamEvent) => void): Unsubscribe {
+function streamMock(onEvent: (ev: StreamEvent) => void, spec: SpecInput | null, pace?: Pace): Unsubscribe {
   const timers: ReturnType<typeof setTimeout>[] = [];
   let cancelled = false;
+  const speed = pace === "demo" ? 2.5 : 1;
 
   void import("@/mocks/result.json").then((mod) => {
     if (cancelled) return;
-    const result = mod.default as unknown as AnalysisResult;
+    const base = mod.default as unknown as AnalysisResult;
+    // El mock refleja los datos del formulario en la especificación (BOM y fechas son fijos).
+    const result: AnalysisResult = spec
+      ? {
+          ...base,
+          spec: {
+            ...base.spec,
+            name: spec.name?.trim() || base.spec.name,
+            it_load_mw: spec.it_load_mw,
+            location: spec.location,
+            country: spec.country,
+            cooling: spec.cooling,
+            target_energization: spec.target_energization,
+            redundancy: spec.redundancy,
+            liquid_fraction: spec.liquid_fraction ?? base.spec.liquid_fraction,
+          },
+        }
+      : base;
     const schedule: { t: number; ev: StreamEvent }[] = [];
     const at = (t: number, ev: StreamEvent) => schedule.push({ t, ev });
     const asData = (x: unknown) => x as Record<string, unknown>;
     const plain = MOCK_VERTEX ? "(LLM)" : "(fallback determinista: mock)";
     // Pasos críticos (spec, risk, rfq) con doble validación cuando se simula Vertex AI.
-    const src = MOCK_VERTEX ? "(LLM) · doble validación aprobada" : plain;
+    const src = MOCK_VERTEX ? "(LLM · doble validación)" : plain;
 
     at(0, { step: "spec", status: "running", message: "Interpretando el proyecto — modo mock" });
     at(1300, { step: "spec", status: "done", data: asData(result.spec), message: `Especificación lista ${src}` });
@@ -168,11 +255,11 @@ function streamMock(onEvent: (ev: StreamEvent) => void): Unsubscribe {
     // Agentes 3/4/5 "en paralelo" por categoría, con jitter determinista.
     const cats: Category[] = result.bom.items.map((i) => i.category);
     const jitter = (i: number, salt: number) => ((i * 7919 + salt * 104729) % 1000) / 1000;
-    const base = 3200;
-    let lastRisk = base;
-    let last = base;
+    const t0 = 3200;
+    let lastRisk = t0;
+    let last = t0;
     cats.forEach((cat, i) => {
-      const sStart = base + i * 180 + jitter(i, 1) * 300;
+      const sStart = t0 + i * 180 + jitter(i, 1) * 300;
       const sEnd = sStart + 1500 + jitter(i, 2) * 2200;
       const shortlist = result.suppliers.find((s) => s.category === cat);
       at(sStart, { step: "suppliers", status: "running", category: cat, message: "Buscando proveedores" });
@@ -184,7 +271,7 @@ function streamMock(onEvent: (ev: StreamEvent) => void): Unsubscribe {
         message: `${shortlist?.suppliers.length ?? 0} proveedores ${plain}`,
       });
 
-      const rStart = base + i * 150 + jitter(i, 3) * 300;
+      const rStart = t0 + i * 150 + jitter(i, 3) * 300;
       const rEnd = rStart + 1200 + jitter(i, 4) * 2000;
       const riskItem = result.risk.items.find((r) => r.category === cat);
       at(rStart, { step: "risk", status: "running", category: cat, message: "Calculando fecha 'pedir antes de'" });
@@ -210,7 +297,7 @@ function streamMock(onEvent: (ev: StreamEvent) => void): Unsubscribe {
         timers.push(
           setTimeout(() => {
             if (!cancelled) onEvent(ev);
-          }, t),
+          }, t * speed),
         );
       });
   });

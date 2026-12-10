@@ -1,10 +1,8 @@
-"use client";
-
-import { useState } from "react";
-import { DAY_MS, formatDate, parseISODate, todayUTC, weeksBetween } from "@/lib/dates";
+import { DAY_MS, formatDate, parseISODate, weeksBetween } from "@/lib/dates";
 import { CATEGORY_SHORT, RISK_LABEL, RISK_STYLE } from "@/lib/labels";
 import type { Category, RiskItem } from "@/lib/types";
-import { Panel, RiskFilterBar, RiskIcon, type RiskFilter } from "./ui";
+import { useToday } from "@/lib/useToday";
+import { Panel } from "./ui";
 
 /**
  * Timeline "pedir antes de": por categoría, una barra desde order_by hasta la energización.
@@ -12,25 +10,22 @@ import { Panel, RiskFilterBar, RiskIcon, type RiskFilter } from "./ui";
  */
 export function Timeline({
   items,
+  scaleItems = items,
   target,
   criticalPath,
-  filter: controlledFilter,
-  onFilterChange,
 }: {
+  /** Equipos visibles (ya filtrados por nivel del semáforo). */
   items: RiskItem[];
+  /** Equipos que fijan la escala del eje: todos, para que filtrar no la mueva. */
+  scaleItems?: RiskItem[];
   target: string;
   criticalPath: Category[];
-  filter?: RiskFilter;
-  onFilterChange?: (next: RiskFilter) => void;
 }) {
-  const [localFilter, setLocalFilter] = useState<RiskFilter>("all");
-  const filter = controlledFilter ?? localFilter;
-  const setFilter = onFilterChange ?? setLocalFilter;
-
-  const filtered = items.filter((item) => filter === "all" || item.risk === filter);
-  const today = todayUTC();
+  const clientToday = useToday();
+  if (clientToday === null) return null;
+  const today = clientToday;
   const targetMs = parseISODate(target);
-  const orderDates = (filtered.length > 0 ? filtered : items).map((i) => parseISODate(i.order_by));
+  const orderDates = scaleItems.map((i) => parseISODate(i.order_by));
   const rawStart = Math.min(today, ...orderDates);
   const rawEnd = Math.max(targetMs, today);
   const pad = Math.max((rawEnd - rawStart) * 0.04, 30 * DAY_MS);
@@ -54,136 +49,123 @@ export function Timeline({
     }
   }
 
-  const sorted = [...filtered].sort((a, b) => parseISODate(a.order_by) - parseISODate(b.order_by));
+  const sorted = [...items].sort((a, b) => parseISODate(a.order_by) - parseISODate(b.order_by));
   const todayPos = pos(today);
   const targetPos = pos(targetMs);
-  const overdue = filtered.filter((i) => parseISODate(i.order_by) < today).length;
+  const overdue = items.filter((i) => parseISODate(i.order_by) < today).length;
 
   return (
-    <Panel className="p-4 sm:p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
-        <RiskFilterBar items={items} value={filter} onChange={setFilter} />
-        <span className="font-mono text-xs tabular-nums text-zinc-400">
-          {overdue}/{filtered.length} con fecha límite vencida
+    <Panel className="p-5">
+      <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-zinc-300">
+        <Legend diamond swatch="" label="Último día para hacer el pedido" />
+        <Legend swatch="hazard-stripes" label="Tiempo perdido: el pedido ya va tarde" />
+        <Legend swatch="bg-amber-400/80" label="Fabricación, envío e instalación" />
+        <Legend swatch="bg-zinc-600/60" label="Tiempo que aún te queda para pedir" />
+        <span className={`ml-auto font-semibold ${overdue ? "text-red-400" : "text-green-400"}`}>
+          {overdue === 0 ? "Ningún pedido va tarde" : `${overdue} de ${items.length} pedidos ya van tarde`}
         </span>
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-zinc-400">
-        <Legend swatch="hazard-stripes" label="Retraso: fecha límite ya vencida" />
-        <Legend swatch="bg-amber-400/80" label="Ventana de fabricación + instalación" />
-        <Legend swatch="bg-zinc-600/60" label="Holgura antes de ordenar" />
-      </div>
-
-      {sorted.length === 0 ? (
-        <div className="py-8 text-center text-sm text-zinc-400">
-          No hay equipos en el timeline para el nivel{" "}
-          <span className="font-semibold text-zinc-200">{filter === "all" ? "" : RISK_LABEL[filter]}</span>.{" "}
-          <button
-            type="button"
-            onClick={() => setFilter("all")}
-            className="ml-1 font-medium text-amber-400 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-          >
-            Ver todos
-          </button>
+      <div className="overflow-x-auto">
+      <div className="grid min-w-[680px] grid-cols-[200px_1fr] gap-x-4">
+        {/* Eje superior */}
+        <div />
+        <div className="relative h-14">
+          {ticks.map((t) => (
+            <div key={t.ms} className="absolute bottom-0 -translate-x-1/2" style={{ left: `${pos(t.ms)}%` }}>
+              {t.label && <div className="mb-1 font-mono text-xs text-zinc-500">{t.label}</div>}
+            </div>
+          ))}
+          <Marker left={todayPos} label="Hoy" className="bg-zinc-100 text-zinc-950" />
+          <Marker left={targetPos} label="Arranque" className="bg-amber-400 text-zinc-950" />
         </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <div className="grid min-w-[640px] grid-cols-[175px_1fr] gap-x-4">
-            {/* Eje superior */}
-            <div />
-            <div className="relative h-11">
-              {ticks.map((t) => (
-                <div key={t.ms} className="absolute bottom-0 -translate-x-1/2" style={{ left: `${pos(t.ms)}%` }}>
-                  {t.label && <div className="mb-1 font-mono text-[11px] tabular-nums text-zinc-500">{t.label}</div>}
-                </div>
-              ))}
-              <Marker left={todayPos} label="Hoy" className="text-zinc-100" />
-              <Marker left={targetPos} label="Energización" className="text-amber-300" />
-            </div>
 
-            {/* Filas */}
-            <div className="relative col-span-2 grid grid-cols-[175px_1fr] gap-x-4">
-              {/* Líneas de fondo sobre el track */}
-              <div className="pointer-events-none absolute inset-y-0 left-[191px] right-0">
-                {ticks.map((t) => (
-                  <div
-                    key={t.ms}
-                    className={`absolute inset-y-0 w-px ${t.major ? "bg-white/10" : "bg-white/[0.04]"}`}
-                    style={{ left: `${pos(t.ms)}%` }}
-                  />
-                ))}
-                <div className="absolute inset-y-0 w-px bg-zinc-100/80" style={{ left: `${todayPos}%` }} />
-                <div
-                  className="absolute inset-y-0 w-0.5 bg-amber-400 shadow-[0_0_12px_rgba(245,165,36,0.8)]"
-                  style={{ left: `${targetPos}%` }}
-                />
-              </div>
-
-              {sorted.map((r) => {
-                const ob = parseISODate(r.order_by);
-                const isLate = ob < today;
-                const obPos = pos(ob);
-                const onCp = criticalPath.includes(r.category);
-                const deltaW = weeksBetween(today, ob);
-                return (
-                  <div key={r.category} className="contents">
-                    <div className="flex h-11 items-center justify-end gap-1.5 text-right">
-                      {onCp && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400" title="Ruta crítica" />}
-                      <span className={`text-sm ${onCp ? "font-semibold text-zinc-100" : "text-zinc-300"}`}>
-                        {CATEGORY_SHORT[r.category]}
-                      </span>
-                      <span className={RISK_STYLE[r.risk].text} title={`Riesgo ${RISK_LABEL[r.risk]}`}>
-                        <RiskIcon level={r.risk} className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-                    <div className="relative h-11">
-                      {isLate ? (
-                        <>
-                          <div
-                            className="hazard-stripes absolute top-1/2 h-3.5 -translate-y-1/2 rounded-l-sm"
-                            style={{ left: `${obPos}%`, width: `${todayPos - obPos}%` }}
-                          />
-                          <div
-                            className="absolute top-1/2 h-3.5 -translate-y-1/2 rounded-r-sm bg-amber-400/80"
-                            style={{ left: `${todayPos}%`, width: `${targetPos - todayPos}%` }}
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <div
-                            className="absolute top-1/2 h-1 -translate-y-1/2 bg-zinc-600/60"
-                            style={{ left: `${todayPos}%`, width: `${obPos - todayPos}%` }}
-                          />
-                          <div
-                            className="absolute top-1/2 h-3.5 -translate-y-1/2 rounded-sm bg-amber-400/80"
-                            style={{ left: `${obPos}%`, width: `${targetPos - obPos}%` }}
-                          />
-                        </>
-                      )}
-                      {/* Marcador "pedir antes de" */}
-                      <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${obPos}%` }}>
-                        <div
-                          className={`h-3.5 w-3.5 rotate-45 border-2 border-zinc-950 ${RISK_STYLE[r.risk].bar} ${
-                            isLate ? "shadow-[0_0_10px_rgba(239,68,68,0.9)]" : ""
-                          }`}
-                        />
-                      </div>
-                      <div
-                        className={`absolute top-0 whitespace-nowrap font-mono text-[10.5px] tabular-nums ${
-                          isLate ? "text-red-400" : "text-zinc-300"
-                        } ${obPos > 75 ? "-translate-x-full pr-2" : "pl-2"}`}
-                        style={{ left: `${obPos}%` }}
-                      >
-                        {formatDate(r.order_by)} · {isLate ? `${-deltaW} sem tarde` : `faltan ${deltaW} sem`}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+        {/* Filas */}
+        <div className="col-span-2 relative grid grid-cols-[200px_1fr] gap-x-4">
+          {/* Líneas de fondo sobre el track (absoluto: no ocupa celda del grid) */}
+          <div className="pointer-events-none absolute inset-y-0 left-[216px] right-0">
+            {ticks.map((t) => (
+              <div
+                key={t.ms}
+                className={`absolute inset-y-0 w-px ${t.major ? "bg-white/10" : "bg-white/[0.04]"}`}
+                style={{ left: `${pos(t.ms)}%` }}
+              />
+            ))}
+            <div className="absolute inset-y-0 w-px bg-zinc-100/80" style={{ left: `${todayPos}%` }} />
+            <div
+              className="absolute inset-y-0 w-0.5 bg-amber-400 shadow-[0_0_12px_rgba(245,165,36,0.8)]"
+              style={{ left: `${targetPos}%` }}
+            />
           </div>
+
+          {sorted.length === 0 && (
+            <div className="col-span-2 py-8 text-center text-zinc-400">Ningún equipo con los niveles seleccionados.</div>
+          )}
+          {sorted.map((r) => {
+            const ob = parseISODate(r.order_by);
+            const isLate = ob < today;
+            const obPos = pos(ob);
+            const onCp = criticalPath.includes(r.category);
+            const deltaW = weeksBetween(today, ob);
+            return (
+              <div key={r.category} className="contents">
+                <div className="flex h-12 items-center justify-end gap-2 text-right">
+                  {onCp && <span className="h-1.5 w-1.5 rounded-full bg-amber-400" title="Equipo clave: si se retrasa, se retrasa todo el proyecto" />}
+                  <span className={`text-[15px] ${onCp ? "font-semibold text-zinc-50" : "text-zinc-300"}`}>
+                    {CATEGORY_SHORT[r.category]}
+                  </span>
+                </div>
+                <div className="relative h-12">
+                  {isLate ? (
+                    <>
+                      <div
+                        className="hazard-stripes absolute top-1/2 h-3.5 -translate-y-1/2 rounded-l-sm"
+                        style={{ left: `${obPos}%`, width: `${todayPos - obPos}%` }}
+                      />
+                      <div
+                        className="absolute top-1/2 h-3.5 -translate-y-1/2 rounded-r-sm bg-amber-400/80"
+                        style={{ left: `${todayPos}%`, width: `${targetPos - todayPos}%` }}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <div
+                        className="absolute top-1/2 h-1 -translate-y-1/2 bg-zinc-600/60"
+                        style={{ left: `${todayPos}%`, width: `${obPos - todayPos}%` }}
+                      />
+                      <div
+                        className="absolute top-1/2 h-3.5 -translate-y-1/2 rounded-sm bg-amber-400/80"
+                        style={{ left: `${obPos}%`, width: `${targetPos - obPos}%` }}
+                      />
+                    </>
+                  )}
+                  {/* Marcador "pedir antes de" */}
+                  <div
+                    className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+                    style={{ left: `${obPos}%` }}
+                    role="img"
+                    aria-label={`${RISK_LABEL[r.risk]}: pedir antes de ${formatDate(r.order_by)}`}
+                    title={RISK_LABEL[r.risk]}
+                  >
+                    <div
+                      className={`h-3.5 w-3.5 rotate-45 border-2 border-zinc-950 ${RISK_STYLE[r.risk].bar} ${isLate ? "shadow-[0_0_10px_rgba(239,68,68,0.9)]" : ""}`}
+                    />
+                  </div>
+                  <div
+                    className={`absolute top-0 whitespace-nowrap text-xs font-medium ${isLate ? "text-red-400" : "text-zinc-300"} ${
+                      obPos > 75 ? "-translate-x-full pr-2" : "pl-2"
+                    }`}
+                    style={{ left: `${obPos}%` }}
+                  >
+                    Pedir antes de {formatDate(r.order_by)} · {isLate ? `${-deltaW} sem tarde` : `quedan ${deltaW} sem`}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
-      )}
+      </div>
+      </div>
     </Panel>
   );
 }
@@ -191,17 +173,21 @@ export function Timeline({
 function Marker({ left, label, className }: { left: number; label: string; className: string }) {
   return (
     <div className="absolute bottom-0 -translate-x-1/2" style={{ left: `${left}%` }}>
-      <div className={`mb-[18px] whitespace-nowrap rounded bg-zinc-950/90 px-1.5 text-[10px] font-bold uppercase tracking-wider ${className}`}>
+      <div className={`mb-[22px] whitespace-nowrap rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${className}`}>
         {label}
       </div>
     </div>
   );
 }
 
-function Legend({ swatch, label }: { swatch: string; label: string }) {
+function Legend({ swatch, label, diamond }: { swatch: string; label: string; diamond?: boolean }) {
   return (
     <span className="flex items-center gap-2">
-      <span className={`h-2.5 w-6 rounded-sm ${swatch}`} aria-hidden="true" />
+      {diamond ? (
+        <span className="mx-1 inline-block h-3 w-3 rotate-45 border-2 border-zinc-950 bg-amber-400 ring-1 ring-amber-400" />
+      ) : (
+        <span className={`inline-block h-3 w-6 rounded-sm ${swatch}`} />
+      )}
       {label}
     </span>
   );

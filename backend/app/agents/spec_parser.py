@@ -9,7 +9,7 @@ from datetime import date
 from app import llm
 from app.agents.base import Outcome, load_prompt
 from app.data import get_scenario
-from app.schemas import CoolingType, ProjectSpec
+from app.schemas import CoolingType, ProjectSpec, SpecInput
 
 log = logging.getLogger("leadtime.agents.spec_parser")
 
@@ -268,6 +268,63 @@ def parse_spec_text(text: str, today: date) -> ProjectSpec:
     )
 
 
+# ------------------------------------------------------- formulario (sin LLM)
+FORM_ASSUMPTION = "Datos ingresados en el formulario."
+
+
+def spec_from_input(inp: SpecInput, today: date) -> ProjectSpec:
+    """Convierte la entrada estructurada del formulario a ProjectSpec (determinista, sin LLM)."""
+    assumptions: list[str] = [FORM_ASSUMPTION]
+    location = inp.location.strip() or "Sin especificar"
+    country = (inp.country or "US").strip().upper() or "US"
+    if inp.liquid_fraction is None:
+        liquid_fraction = LIQUID_FRACTION[inp.cooling]
+        assumptions.append(
+            f"Fracción de carga con enfriamiento líquido derivada del tipo de enfriamiento "
+            f"({inp.cooling.value} → {liquid_fraction:g})."
+        )
+    else:
+        liquid_fraction = inp.liquid_fraction
+    assumptions.append(f"Se asume un PUE de {DEFAULT_PUE} para dimensionar la carga de instalación.")
+    if inp.target_energization <= today:
+        assumptions.append("La fecha de energización indicada ya pasó o es hoy; revisar.")
+    name = (inp.name or "").strip()
+    if not name:
+        place = location.split(",")[0].strip() if location != "Sin especificar" else ""
+        name = " ".join(p for p in ("Proyecto", place, f"{_fmt_mw(inp.it_load_mw)} MW") if p)
+    return ProjectSpec(
+        name=name,
+        it_load_mw=inp.it_load_mw,
+        location=location,
+        country=country,
+        cooling=inp.cooling,
+        liquid_fraction=liquid_fraction,
+        target_energization=inp.target_energization,
+        redundancy=inp.redundancy,
+        pue_assumed=DEFAULT_PUE,
+        assumptions=assumptions,
+    )
+
+
+def form_from_text(text: str, today: date) -> SpecInput:
+    """Prellenado del formulario equivalente a un texto (p. ej. un escenario de demo).
+
+    `liquid_fraction` queda en None cuando coincide con la derivada del tipo de enfriamiento.
+    """
+    spec = parse_spec_text(text, today)
+    lf = None if spec.liquid_fraction == LIQUID_FRACTION[spec.cooling] else spec.liquid_fraction
+    return SpecInput(
+        name=spec.name,
+        it_load_mw=spec.it_load_mw,
+        location=spec.location,
+        country=spec.country,
+        cooling=spec.cooling,
+        target_energization=spec.target_energization,
+        redundancy=spec.redundancy,
+        liquid_fraction=lf,
+    )
+
+
 # ------------------------------------------------------------------ agente
 async def run(
     text: str | None = None,
@@ -279,13 +336,15 @@ async def run(
     source_text = resolve_input(text, scenario_id)
     if use_llm:
         try:
-            spec = await llm.call_json(
+            spec, verified = await llm.call_json_verified(
                 system=load_prompt("spec_parser"),
                 user=f"Fecha de hoy: {today.isoformat()}\n\nDescripción del proyecto:\n{source_text}",
                 output_model=ProjectSpec,
+                step_name="spec_parser",
+                critical=True,
                 max_tokens=1500,
             )
-            return Outcome(spec, "llm")
+            return Outcome(spec, "llm", verified=verified)
         except llm.LLMError as exc:
             log.info("spec_parser → fallback: %s", exc)
             reason = str(exc)
