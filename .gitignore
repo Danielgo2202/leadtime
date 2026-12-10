@@ -4,3 +4,7 @@ node_modules/
 .next/
 .venv/
 .pytest_cache/
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
