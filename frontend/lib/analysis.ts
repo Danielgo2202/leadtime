@@ -33,6 +33,7 @@ export interface StepState {
   errors: Category[];
   message?: string;
   llm: number;
+  doubleValidated: number;
   fallback: number;
   fallbackReason?: string;
 }
@@ -55,7 +56,15 @@ export interface AnalysisState {
   finalMessage?: string;
 }
 
-const emptyStep = (): StepState => ({ status: "pending", running: [], done: [], errors: [], llm: 0, fallback: 0 });
+const emptyStep = (): StepState => ({
+  status: "pending",
+  running: [],
+  done: [],
+  errors: [],
+  llm: 0,
+  doubleValidated: 0,
+  fallback: 0,
+});
 
 export function initialState(phase: AnalysisState["phase"] = "idle"): AnalysisState {
   return {
@@ -75,11 +84,16 @@ function isObj(x: unknown): x is Record<string, unknown> {
   return !!x && typeof x === "object" && !Array.isArray(x);
 }
 
-export function parseSource(message?: string | null): { source?: StepSource; reason?: string } {
+export function parseSource(message?: string | null): {
+  source?: StepSource;
+  doubleValidated?: boolean;
+  reason?: string;
+} {
   if (!message) return {};
   const fb = /fallback determinista(?::\s*([^)]*))?/i.exec(message);
   if (fb) return { source: "fallback", reason: fb[1]?.trim() || undefined };
-  if (message.includes("(LLM)")) return { source: "llm" };
+  const dv = /doble validaci[oó]n|double_validat/i.test(message);
+  if (message.includes("(LLM") || dv) return { source: "llm", doubleValidated: dv };
   return {};
 }
 
@@ -162,8 +176,11 @@ export function reduceEvent(state: AnalysisState, ev: StreamEvent): AnalysisStat
   if (ev.message && ev.status !== "error") next.message = ev.message;
 
   if (ev.status === "done") {
-    const { source, reason } = parseSource(ev.message);
-    if (source === "llm") next.llm = prev.llm + 1;
+    const { source, doubleValidated, reason } = parseSource(ev.message);
+    if (source === "llm") {
+      next.llm = prev.llm + 1;
+      if (doubleValidated) next.doubleValidated = prev.doubleValidated + 1;
+    }
     if (source === "fallback") {
       next.fallback = prev.fallback + 1;
       next.fallbackReason = reason ?? prev.fallbackReason;

@@ -138,9 +138,10 @@ export interface Scenario {
 export interface Health {
   status: string;
   llm_enabled: boolean;
-  provider: string; // anthropic | gemini | ollama | none
+  provider: string; // vertex | anthropic | gemini | ollama | none
   model: string;
   web_search: boolean;
   mode: "llm" | "deterministic" | string;
   reason?: string | null;
+  double_validate?: string | boolean | null;
 }

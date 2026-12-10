@@ -8,6 +8,12 @@
 
 :root {
   color-scheme: dark;
+  --bg-canvas: #0a0c0f;
+  --bg-surface: #11141a;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --color-amber-brand: #f5a524;
+  --text-primary: #e4e4e7;
+  --text-muted: #a1a1aa;
 }
 
 html {
@@ -15,13 +21,13 @@ html {
 }
 
 body {
-  background-color: #0a0c0f;
+  background-color: var(--bg-canvas);
   background-image:
     radial-gradient(ellipse 80% 50% at 50% -10%, rgba(245, 165, 36, 0.08), transparent 60%),
     linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
   background-size: auto, 32px 32px, 32px 32px;
-  color: #e4e4e7;
+  color: var(--text-primary);
 }
 
 ::selection {
@@ -40,7 +46,16 @@ body {
 }
 
 .animate-fade-up {
-  animation: fade-up 0.45s ease-out both;
+  animation: fade-up 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-fade-up {
+    animation: none;
+  }
 }
 
 .hazard-stripes {
