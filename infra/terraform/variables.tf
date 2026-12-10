@@ -42,7 +42,7 @@ variable "artifact_repo_id" {
 variable "vertex_model" {
   description = "Modelo de Vertex AI por defecto."
   type        = string
-  default     = "gemini-2.5-flash"
+  default     = "gemini-3.5-flash-lite"
 }
 
 variable "double_validate" {
@@ -67,4 +67,10 @@ variable "web_image" {
   description = "Imagen Docker ya publicada para leadtime-web (por defecto placeholder inicial)."
   type        = string
   default     = "us-docker.pkg.dev/cloudrun/container/hello"
+}
+
+variable "vertex_location" {
+  description = "Ubicación de Vertex AI (los modelos Gemini 3.x solo existen en global)"
+  type        = string
+  default     = "global"
 }

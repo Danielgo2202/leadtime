@@ -169,8 +169,8 @@ agentes no cambió (JSON validado con Pydantic + 1 reintento + fallback determin
   falla al instante y las siguientes también (sin red) hasta que pase la espera → esos pasos salen del fallback.
 - 401/403/404 o sin conexión → circuit breaker 60 s (todo va al fallback). Las API keys nunca salen en logs ni mensajes.
 - Web search (`ENABLE_WEB_SEARCH=1`) solo aplica con `anthropic`; con otros proveedores `/api/health` devuelve `web_search=false`.
-- **vertex**: `google-genai` con `vertexai=True`. Env: `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` (default `us-central1`),
-  `VERTEX_MODEL` (default `gemini-2.5-flash`). Auth por ADC / Service Account (`roles/aiplatform.user`); nunca keys en el repo.
+- **vertex**: `google-genai` con `vertexai=True`. Env: `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` (default `global`; los modelos 3.x no existen en regiones),
+  `VERTEX_MODEL` (default `gemini-3.5-flash-lite`). Auth por ADC / Service Account (`roles/aiplatform.user`); nunca keys en el repo.
 - **Doble validación** (`LEADTIME_DOUBLE_VALIDATE=critical|all|off`, default `critical`): `llm.call_json_verified` pasa la salida
   de `spec_parser`, `risk_analyst` y `rfq_writer` por el crítico (`prompts/0_critic_validator.md`). Los guardrails de Python
   (`bom_rules`, `risk_rules`, seed de proveedores) se aplican después y siempre prevalecen sobre números del modelo.

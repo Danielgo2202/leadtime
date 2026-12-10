@@ -2,6 +2,6 @@ project_id      = "leadtime-copilot-demo"
 create_project  = true
 billing_account = "01110F-49B9DB-7F808C"
 region          = "us-central1"
-vertex_model    = "gemini-2.5-flash"
+vertex_model    = "gemini-3.5-flash-lite"
 double_validate = "critical"
 cors_origins    = "http://localhost:3000,http://127.0.0.1:3000"

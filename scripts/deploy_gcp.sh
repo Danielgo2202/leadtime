@@ -6,8 +6,9 @@ set -euo pipefail
 #   ./scripts/deploy_gcp.sh [PROJECT_ID]
 # Variables opcionales:
 #   BILLING_ACCOUNT (default: 01110F-49B9DB-7F808C)
-#   REGION          (default: us-central1)
-#   VERTEX_MODEL    (default: gemini-2.5-flash)
+#   REGION          (default: us-central1; región de Cloud Run)
+#   VERTEX_LOCATION (default: global; los modelos Gemini 3.x solo existen en global)
+#   VERTEX_MODEL    (default: gemini-3.5-flash-lite)
 #   DOUBLE_VALIDATE (default: critical)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,7 +31,8 @@ BILLING_ACCOUNT="${BILLING_ACCOUNT:-01110F-49B9DB-7F808C}"
 REGION="${REGION:-us-central1}"
 REPO="${ARTIFACT_REPO:-leadtime-repo}"
 SA_NAME="${SERVICE_ACCOUNT:-leadtime-runner}"
-VERTEX_MODEL="${VERTEX_MODEL:-gemini-2.5-flash}"
+VERTEX_MODEL="${VERTEX_MODEL:-gemini-3.5-flash-lite}"
+VERTEX_LOCATION="${VERTEX_LOCATION:-global}"
 DOUBLE_VALIDATE="${DOUBLE_VALIDATE:-critical}"
 
 SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
@@ -118,7 +120,7 @@ gcloud run deploy leadtime-api \
   --service-account="${SA_EMAIL}" \
   --allow-unauthenticated \
   --port=8080 \
-  --update-env-vars="^|^LEADTIME_PROVIDER=vertex|GOOGLE_CLOUD_PROJECT=${PROJECT_ID}|GOOGLE_CLOUD_LOCATION=${REGION}|VERTEX_MODEL=${VERTEX_MODEL}|LEADTIME_DOUBLE_VALIDATE=${DOUBLE_VALIDATE}" \
+  --update-env-vars="^|^LEADTIME_PROVIDER=vertex|GOOGLE_CLOUD_PROJECT=${PROJECT_ID}|GOOGLE_CLOUD_LOCATION=${VERTEX_LOCATION}|VERTEX_MODEL=${VERTEX_MODEL}|LEADTIME_DOUBLE_VALIDATE=${DOUBLE_VALIDATE}" \
   --project="${PROJECT_ID}"
 
 API_URL="$(gcloud run services describe leadtime-api --region="${REGION}" --project="${PROJECT_ID}" --format='value(status.url)')"
