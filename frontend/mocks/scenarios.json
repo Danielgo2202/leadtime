@@ -1,0 +1,17 @@
+[
+  {
+    "id": "hyperscale_texas",
+    "label": "Campus IA 200 MW – Texas (enfriamiento líquido)",
+    "text": "Campus de entrenamiento de IA de 200 MW de carga IT en Abilene, Texas. Racks GB300 con enfriamiento líquido direct-to-chip. Necesitamos energizar la primera fase en Q4 2027. Redundancia N+1."
+  },
+  {
+    "id": "colo_virginia",
+    "label": "Colocation 48 MW – Northern Virginia (aire)",
+    "text": "Data center de colocation de 48 MW IT en Ashburn, Virginia. Enfriamiento por aire con chillers, Tier III. Fecha objetivo: junio 2028."
+  },
+  {
+    "id": "edge_mexico",
+    "label": "Data center 20 MW – Querétaro, México (híbrido)",
+    "text": "Nuevo data center de 20 MW en Querétaro, México, para un cliente cloud. Enfriamiento híbrido: la mitad de la carga en racks de GPU con líquido. Queremos estar operando en marzo 2028, redundancia 2N."
+  }
+]

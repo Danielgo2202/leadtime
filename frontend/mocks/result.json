@@ -1,0 +1,661 @@
+{
+  "spec": {
+    "name": "Campus IA Abilene 200 MW",
+    "it_load_mw": 200.0,
+    "location": "Abilene, Texas",
+    "country": "US",
+    "cooling": "liquid",
+    "liquid_fraction": 0.85,
+    "target_energization": "2027-10-01",
+    "redundancy": "N+1",
+    "pue_assumed": 1.3,
+    "assumptions": [
+      "\"Q4 2027\" se interpreta como inicio del trimestre: energización objetivo 2027-10-01 (escenario conservador).",
+      "Racks GB300 direct-to-chip: se asume 85% de la carga IT por líquido y 15% residual por aire (red, storage, pérdidas).",
+      "PUE de diseño 1.3 → carga total de instalación ≈ 260 MW.",
+      "Interconexión a la red de transmisión de ERCOT en 138 kV con subestación propia.",
+      "Distribución en media tensión a 34.5 kV y baja tensión a 480 V.",
+      "Respaldo con generadores diésel standby; sin generación en sitio primaria."
+    ]
+  },
+  "bom": {
+    "items": [
+      {
+        "category": "large_power_transformer",
+        "description": "Transformador de potencia de subestación (GSU / step-down)",
+        "rating": "100 MVA, 138/34.5 kV, ONAN/ONAF",
+        "quantity": 4,
+        "sizing_rationale": "Instalación 260 MW × 1.1 / 100 MVA = 3 unidades + 1 de reserva (N+1)."
+      },
+      {
+        "category": "mv_transformer",
+        "description": "Unit substation MV/LV para salas de datos",
+        "rating": "3,000 kVA, 34.5 kV / 480 V, unit substation",
+        "quantity": 115,
+        "sizing_rationale": "ceil(260 MW / 2.5 MW) = 104 bloques × 1.1 (N+1) = 115."
+      },
+      {
+        "category": "mv_switchgear",
+        "description": "Switchgear de media tensión (anillo 34.5 kV)",
+        "rating": "Lineup 34.5 kV, 2000 A, vacuum breakers",
+        "quantity": 11,
+        "sizing_rationale": "Un lineup por cada 25 MW de instalación: ceil(260/25) = 11."
+      },
+      {
+        "category": "lv_switchgear",
+        "description": "Switchboards de baja tensión por unit substation",
+        "rating": "Switchboard 480 V, 4000 A, draw-out breakers",
+        "quantity": 115,
+        "sizing_rationale": "Un switchboard por cada unit substation MV/LV."
+      },
+      {
+        "category": "generator",
+        "description": "Generadores diésel standby",
+        "rating": "2.5 MWe diésel standby, 480 V o MV",
+        "quantity": 115,
+        "sizing_rationale": "ceil(260 MW / 2.5 MW) = 104 + 11 unidades de reserva (1 por cada 10, N+1)."
+      },
+      {
+        "category": "ups",
+        "description": "UPS modular para carga IT",
+        "rating": "1.5 MW UPS modular, baterías Li-ion 5 min",
+        "quantity": 155,
+        "sizing_rationale": "ceil(200 MW / 1.5 MW) = 134 × 1.15 (N+1) = 155."
+      },
+      {
+        "category": "cdu",
+        "description": "Coolant Distribution Units para direct-to-chip",
+        "rating": "CDU in-row/facility 1.5 MW, liquid-to-liquid",
+        "quantity": 132,
+        "sizing_rationale": "ceil(200 MW × 0.85 / 1.5 MW) = 114 × 1.15 (redundancia) = 132."
+      },
+      {
+        "category": "chiller",
+        "description": "Chillers para rechazo de calor (lazo de facility + aire residual)",
+        "rating": "1,000 TR air-cooled / water-cooled chiller",
+        "quantity": 29,
+        "sizing_rationale": "ceil(200 MW × (1 − 0.85 × 0.6) / 3.5 MW) = 28 + 1 de reserva = 29."
+      },
+      {
+        "category": "busway",
+        "description": "Busway para distribución en salas (overhead)",
+        "rating": "Busway 800 A, 415/480 V",
+        "quantity": 400,
+        "sizing_rationale": "Un tramo de ~30 m por cada 0.5 MW de IT: 200 / 0.5 = 400."
+      }
+    ]
+  },
+  "suppliers": [
+    {
+      "category": "large_power_transformer",
+      "suppliers": [
+        {
+          "name": "Hitachi Energy",
+          "hq_country": "CH",
+          "supplier_type": "oem",
+          "why_relevant": "Uno de los mayores fabricantes de transformadores de potencia del mundo; ha anunciado expansiones de capacidad en EE. UU.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "GE Vernova / Prolec GE",
+          "hq_country": "US",
+          "supplier_type": "oem",
+          "why_relevant": "Prolec GE fabrica en Monterrey, México: opción de nearshoring para proyectos en EE. UU. y México.",
+          "lead_time_signal": "Fabricación en Monterrey: nearshoring con transporte terrestre a Texas.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "HD Hyundai Electric",
+          "hq_country": "KR",
+          "supplier_type": "oem",
+          "why_relevant": "Fabricante coreano con planta de transformadores en Alabama, EE. UU.",
+          "lead_time_signal": "Planta en Alabama; preguntar por slots de producción 2027-2028.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Sunbelt Solomon",
+          "hq_country": "US",
+          "supplier_type": "refurbished",
+          "why_relevant": "Venta, renta y reacondicionamiento de transformadores: puente mientras llega el equipo nuevo.",
+          "lead_time_signal": "Inventario limitado de unidades reacondicionadas; disponibilidad en semanas, no años.",
+          "source": "seed",
+          "url": null
+        }
+      ]
+    },
+    {
+      "category": "mv_transformer",
+      "suppliers": [
+        {
+          "name": "Eaton",
+          "hq_country": "IE",
+          "supplier_type": "oem",
+          "why_relevant": "Portafolio completo de distribución eléctrica para data centers.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "ERMCO",
+          "hq_country": "US",
+          "supplier_type": "oem",
+          "why_relevant": "Transformadores de distribución fabricados en EE. UU.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Hammond Power Solutions",
+          "hq_country": "CA",
+          "supplier_type": "oem",
+          "why_relevant": "Transformadores de tipo seco con fabricación en Norteamérica.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Sunbelt Solomon",
+          "hq_country": "US",
+          "supplier_type": "refurbished",
+          "why_relevant": "Venta, renta y reacondicionamiento de transformadores: puente mientras llega el equipo nuevo.",
+          "lead_time_signal": "Inventario limitado de unidades reacondicionadas; disponibilidad en semanas, no años.",
+          "source": "seed",
+          "url": null
+        }
+      ]
+    },
+    {
+      "category": "mv_switchgear",
+      "suppliers": [
+        {
+          "name": "Schneider Electric",
+          "hq_country": "FR",
+          "supplier_type": "oem",
+          "why_relevant": "Distribución eléctrica, UPS y enfriamiento líquido (adquirió Motivair).",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Powell Industries",
+          "hq_country": "US",
+          "supplier_type": "oem",
+          "why_relevant": "Switchgear a medida y equipos de distribución eléctrica fabricados en EE. UU.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "LS Electric",
+          "hq_country": "KR",
+          "supplier_type": "oem",
+          "why_relevant": "Alternativa coreana en distribución eléctrica de MV/LV.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "ABB",
+          "hq_country": "CH",
+          "supplier_type": "oem",
+          "why_relevant": "Switchgear de media y baja tensión y UPS de media tensión.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        }
+      ]
+    },
+    {
+      "category": "lv_switchgear",
+      "suppliers": [
+        {
+          "name": "Eaton",
+          "hq_country": "IE",
+          "supplier_type": "oem",
+          "why_relevant": "Portafolio completo de distribución eléctrica para data centers.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Siemens (Smart Infrastructure)",
+          "hq_country": "DE",
+          "supplier_type": "oem",
+          "why_relevant": "Switchgear y switchboards para data centers.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Vertiv",
+          "hq_country": "US",
+          "supplier_type": "oem",
+          "why_relevant": "UPS, gestión térmica y CDUs para enfriamiento líquido.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Graybar",
+          "hq_country": "US",
+          "supplier_type": "distributor",
+          "why_relevant": "Distribuidor eléctrico; a veces tiene inventario disponible.",
+          "lead_time_signal": "Puede tener inventario en almacén para cantidades parciales.",
+          "source": "seed",
+          "url": null
+        }
+      ]
+    },
+    {
+      "category": "generator",
+      "suppliers": [
+        {
+          "name": "Caterpillar",
+          "hq_country": "US",
+          "supplier_type": "oem",
+          "why_relevant": "Generadores diésel de gran potencia para respaldo de data centers.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Rolls-Royce Power Systems (mtu)",
+          "hq_country": "DE",
+          "supplier_type": "oem",
+          "why_relevant": "Generadores mtu de gran potencia muy usados en data centers.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Cummins",
+          "hq_country": "US",
+          "supplier_type": "oem",
+          "why_relevant": "Generadores diésel standby de MW.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Aggreko",
+          "hq_country": "GB",
+          "supplier_type": "rental",
+          "why_relevant": "Renta de generación temporal y enfriamiento: puente para energizar por fases.",
+          "lead_time_signal": "Flota de renta disponible para puente temporal mientras llega el equipo definitivo.",
+          "source": "seed",
+          "url": null
+        }
+      ]
+    },
+    {
+      "category": "ups",
+      "suppliers": [
+        {
+          "name": "Vertiv",
+          "hq_country": "US",
+          "supplier_type": "oem",
+          "why_relevant": "UPS, gestión térmica y CDUs para enfriamiento líquido.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Schneider Electric",
+          "hq_country": "FR",
+          "supplier_type": "oem",
+          "why_relevant": "Distribución eléctrica, UPS y enfriamiento líquido (adquirió Motivair).",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Eaton",
+          "hq_country": "IE",
+          "supplier_type": "oem",
+          "why_relevant": "Portafolio completo de distribución eléctrica para data centers.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "ABB",
+          "hq_country": "CH",
+          "supplier_type": "oem",
+          "why_relevant": "Switchgear de media y baja tensión y UPS de media tensión.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        }
+      ]
+    },
+    {
+      "category": "cdu",
+      "suppliers": [
+        {
+          "name": "Vertiv",
+          "hq_country": "US",
+          "supplier_type": "oem",
+          "why_relevant": "UPS, gestión térmica y CDUs para enfriamiento líquido.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "CoolIT Systems",
+          "hq_country": "CA",
+          "supplier_type": "oem",
+          "why_relevant": "Especialista en enfriamiento líquido direct-to-chip y CDUs.",
+          "lead_time_signal": "Producción a escala para racks GPU; preguntar por unidades estándar en stock.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Schneider Electric",
+          "hq_country": "FR",
+          "supplier_type": "oem",
+          "why_relevant": "Distribución eléctrica, UPS y enfriamiento líquido (adquirió Motivair).",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "nVent",
+          "hq_country": "GB",
+          "supplier_type": "oem",
+          "why_relevant": "CDUs y sistemas de enfriamiento líquido para racks de alta densidad.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        }
+      ]
+    },
+    {
+      "category": "chiller",
+      "suppliers": [
+        {
+          "name": "Trane",
+          "hq_country": "IE",
+          "supplier_type": "oem",
+          "why_relevant": "Chillers de gran tonelaje.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Johnson Controls (YORK)",
+          "hq_country": "IE",
+          "supplier_type": "oem",
+          "why_relevant": "Chillers YORK para data centers.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Carrier",
+          "hq_country": "US",
+          "supplier_type": "oem",
+          "why_relevant": "Chillers enfriados por aire y por agua.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "United Rentals (Power & HVAC)",
+          "hq_country": "US",
+          "supplier_type": "rental",
+          "why_relevant": "Renta de generadores y equipos de climatización.",
+          "lead_time_signal": "Flota de renta disponible para puente temporal mientras llega el equipo definitivo.",
+          "source": "seed",
+          "url": null
+        }
+      ]
+    },
+    {
+      "category": "busway",
+      "suppliers": [
+        {
+          "name": "Siemens (Smart Infrastructure)",
+          "hq_country": "DE",
+          "supplier_type": "oem",
+          "why_relevant": "Switchgear y switchboards para data centers.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Schneider Electric",
+          "hq_country": "FR",
+          "supplier_type": "oem",
+          "why_relevant": "Distribución eléctrica, UPS y enfriamiento líquido (adquirió Motivair).",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Eaton",
+          "hq_country": "IE",
+          "supplier_type": "oem",
+          "why_relevant": "Portafolio completo de distribución eléctrica para data centers.",
+          "lead_time_signal": "Backlog alto; reservar slot de fábrica con orden anticipada o carta de intención.",
+          "source": "seed",
+          "url": null
+        },
+        {
+          "name": "Graybar",
+          "hq_country": "US",
+          "supplier_type": "distributor",
+          "why_relevant": "Distribuidor eléctrico; a veces tiene inventario disponible.",
+          "lead_time_signal": "Puede tener inventario en almacén para cantidades parciales.",
+          "source": "seed",
+          "url": null
+        }
+      ]
+    }
+  ],
+  "risk": {
+    "items": [
+      {
+        "category": "large_power_transformer",
+        "lead_time_weeks_low": 120,
+        "lead_time_weeks_high": 210,
+        "install_buffer_weeks": 16,
+        "order_by": "2023-06-02",
+        "risk": "critical",
+        "explanation": "La fecha límite de orden (2023-06-02) ya pasó hace ~183 semanas: con un lead time de hasta 210 semanas más 16 de instalación y pruebas, el transformador de potencia no llegaría a tiempo para la energización del 2027-10-01 si se pide hoy con el extremo alto del rango. Cuello de botella: Capacidad limitada de fábricas de transformadores de potencia y de acero eléctrico de grano orientado (GOES); pruebas en fábrica y transporte pesado.",
+        "mitigations": [
+          "Firmar carta de intención esta semana con 2 OEMs para reservar slots de fábrica.",
+          "Cotizar unidades reacondicionadas/móviles (Sunbelt Solomon) para energizar la fase 1 de forma parcial.",
+          "Evaluar Prolec GE (Monterrey) por menor tiempo de transporte a Texas.",
+          "Negociar con la utility (ERCOT/Oncor) un esquema de energización por fases."
+        ]
+      },
+      {
+        "category": "mv_transformer",
+        "lead_time_weeks_low": 60,
+        "lead_time_weeks_high": 130,
+        "install_buffer_weeks": 8,
+        "order_by": "2025-02-07",
+        "risk": "critical",
+        "explanation": "La fecha límite de orden (2025-02-07) ya pasó hace ~95 semanas: con un lead time de hasta 130 semanas más 8 de instalación y pruebas, el transformador MV/LV no llegaría a tiempo para la energización del 2027-10-01 si se pide hoy con el extremo alto del rango. Cuello de botella: Demanda simultánea de utilities, renovables y data centers; núcleos de acero eléctrico.",
+        "mitigations": [
+          "Estandarizar un solo diseño de unit substation para comprar en bloque.",
+          "Dividir la orden entre 2–3 fabricantes norteamericanos.",
+          "Consultar inventario de distribuidores para las primeras unidades de la fase 1."
+        ]
+      },
+      {
+        "category": "mv_switchgear",
+        "lead_time_weeks_low": 50,
+        "lead_time_weeks_high": 100,
+        "install_buffer_weeks": 8,
+        "order_by": "2025-09-05",
+        "risk": "critical",
+        "explanation": "La fecha límite de orden (2025-09-05) ya pasó hace ~65 semanas: con un lead time de hasta 100 semanas más 8 de instalación y pruebas, el switchgear de media tensión no llegaría a tiempo para la energización del 2027-10-01 si se pide hoy con el extremo alto del rango. Cuello de botella: Componentes de interrupción en vacío y relés de protección; backlog de OEMs.",
+        "mitigations": [
+          "Congelar el diagrama unifilar de MV ya para poder emitir orden.",
+          "Pedir el lineup de la fase 1 por separado del resto.",
+          "Considerar fabricantes con taller en EE. UU. (Powell) para diseño a medida."
+        ]
+      },
+      {
+        "category": "lv_switchgear",
+        "lead_time_weeks_low": 30,
+        "lead_time_weeks_high": 70,
+        "install_buffer_weeks": 6,
+        "order_by": "2026-04-17",
+        "risk": "critical",
+        "explanation": "La fecha límite de orden (2026-04-17) ya pasó hace ~33 semanas: con un lead time de hasta 70 semanas más 6 de instalación y pruebas, el switchgear de baja tensión no llegaría a tiempo para la energización del 2027-10-01 si se pide hoy con el extremo alto del rango. Cuello de botella: Interruptores de potencia (circuit breakers) de gran amperaje agotados.",
+        "mitigations": [
+          "Aceptar configuraciones estándar del catálogo del OEM para acortar ingeniería.",
+          "Asegurar interruptores de gran amperaje por adelantado."
+        ]
+      },
+      {
+        "category": "generator",
+        "lead_time_weeks_low": 50,
+        "lead_time_weeks_high": 110,
+        "install_buffer_weeks": 10,
+        "order_by": "2025-06-13",
+        "risk": "critical",
+        "explanation": "La fecha límite de orden (2025-06-13) ya pasó hace ~77 semanas: con un lead time de hasta 110 semanas más 10 de instalación y pruebas, el generador no llegaría a tiempo para la energización del 2027-10-01 si se pide hoy con el extremo alto del rango. Cuello de botella: Motores diésel de gran potencia; los hyperscalers reservan capacidad de producción anual.",
+        "mitigations": [
+          "Reservar capacidad de producción anual con el OEM mediante acuerdo marco.",
+          "Contratar generación temporal en renta (Aggreko) como respaldo durante el arranque.",
+          "Evaluar mezcla de proveedores para el bloque de reserva."
+        ]
+      },
+      {
+        "category": "ups",
+        "lead_time_weeks_low": 25,
+        "lead_time_weeks_high": 60,
+        "install_buffer_weeks": 6,
+        "order_by": "2026-06-26",
+        "risk": "critical",
+        "explanation": "La fecha límite de orden (2026-06-26) ya pasó hace ~23 semanas: con un lead time de hasta 60 semanas más 6 de instalación y pruebas, el UPS no llegaría a tiempo para la energización del 2027-10-01 si se pide hoy con el extremo alto del rango. Cuello de botella: Módulos de potencia y baterías de ion-litio.",
+        "mitigations": [
+          "Comprar plataforma modular para instalar módulos de forma incremental.",
+          "Separar la compra de baterías Li-ion para no bloquear la entrega de UPS."
+        ]
+      },
+      {
+        "category": "cdu",
+        "lead_time_weeks_low": 20,
+        "lead_time_weeks_high": 52,
+        "install_buffer_weeks": 6,
+        "order_by": "2026-08-21",
+        "risk": "critical",
+        "explanation": "La fecha límite de orden (2026-08-21) ya pasó hace ~15 semanas: con un lead time de hasta 52 semanas más 6 de instalación y pruebas, el CDU no llegaría a tiempo para la energización del 2027-10-01 si se pide hoy con el extremo alto del rango. Cuello de botella: Demanda explosiva por racks de GPU de alta densidad; pocos fabricantes con producción a escala.",
+        "mitigations": [
+          "Emitir orden de la fase 1 de inmediato y acordar entregas escalonadas.",
+          "Calificar un segundo proveedor de CDU con el fabricante de racks GB300."
+        ]
+      },
+      {
+        "category": "chiller",
+        "lead_time_weeks_low": 30,
+        "lead_time_weeks_high": 70,
+        "install_buffer_weeks": 8,
+        "order_by": "2026-04-03",
+        "risk": "critical",
+        "explanation": "La fecha límite de orden (2026-04-03) ya pasó hace ~35 semanas: con un lead time de hasta 70 semanas más 8 de instalación y pruebas, el chiller no llegaría a tiempo para la energización del 2027-10-01 si se pide hoy con el extremo alto del rango. Cuello de botella: Compresores y unidades de gran tonelaje.",
+        "mitigations": [
+          "Rentar chillers temporales para pruebas de commissioning.",
+          "Aceptar tonelaje estándar de catálogo en lugar de unidades a medida."
+        ]
+      },
+      {
+        "category": "busway",
+        "lead_time_weeks_low": 16,
+        "lead_time_weeks_high": 40,
+        "install_buffer_weeks": 4,
+        "order_by": "2026-11-27",
+        "risk": "critical",
+        "explanation": "La fecha límite de orden (2026-11-27) ya pasó hace ~1 semanas: con un lead time de hasta 40 semanas más 4 de instalación y pruebas, el busway no llegaría a tiempo para la energización del 2027-10-01 si se pide hoy con el extremo alto del rango. Cuello de botella: Cobre y fabricación a medida.",
+        "mitigations": [
+          "Liberar los planos de rutas de busway para fabricación anticipada.",
+          "Fijar precio del cobre con el proveedor al emitir la orden."
+        ]
+      }
+    ],
+    "critical_path": [
+      "large_power_transformer",
+      "mv_transformer",
+      "generator",
+      "mv_switchgear"
+    ],
+    "summary": "El proyecto está en riesgo: con energización objetivo el 1 de octubre de 2027, las 9 categorías de equipo crítico ya superaron su fecha límite de orden usando el extremo alto del lead time. La ruta crítica la marcan los 4 transformadores de potencia de 100 MVA (hasta 210 semanas + 16 de instalación, fecha límite de orden en 2023), seguidos de las unit substations MV/LV, los 115 generadores y el switchgear de media tensión. Acciones inmediatas: reservar slots de fábrica con cartas de intención esta semana, cotizar transformadores reacondicionados y generación en renta como puente, y negociar con la utility una energización por fases para habilitar una primera fracción de la carga IT en 2027."
+  },
+  "rfqs": [
+    {
+      "category": "large_power_transformer",
+      "supplier_name": "Hitachi Energy",
+      "subject": "RFQ – 4 × Transformador de potencia de subestación (GSU / step-down) (100 MVA, 138/34.5 kV, ONAN/ONAF) – Campus IA Abilene, TX",
+      "body": "Estimado equipo de Hitachi Energy:\n\nEstamos desarrollando un campus de data center para entrenamiento de IA de 200 MW de carga IT en Abilene, Texas, con energización objetivo de la primera fase el 2027-10-01. Les solicitamos cotización para:\n\n- Equipo: Transformador de potencia de subestación (GSU / step-down)\n- Especificación: 100 MVA, 138/34.5 kV, ONAN/ONAF\n- Cantidad estimada: 4 unidades (redundancia N+1)\n- Lugar de entrega: Abilene, TX, EE. UU. (DAP sitio)\n- Requisitos: pruebas FAT según IEEE C57.12, cambiador de derivaciones bajo carga, monitoreo en línea de gases disueltos.\n\nAgradeceremos que su respuesta incluya:\n1. Precio unitario y total, con validez de la oferta.\n2. Lead time de fabricación y entrega, y disponibilidad de slots de producción en 2027.\n3. Posibilidad de entregas parciales/escalonadas para una energización por fases.\n4. Unidades en inventario, reacondicionadas o alternativas de catálogo con entrega más corta.\n5. Condiciones de pago, garantía y soporte de puesta en marcha.\n\nDado el calendario, apreciaremos una respuesta preliminar en un plazo de 10 días hábiles. Quedamos atentos para una llamada técnica.\n\nSaludos cordiales,\n[Nombre]\n[Cargo] – Compras de infraestructura crítica\n[Empresa] | [Teléfono] | [Correo]"
+    },
+    {
+      "category": "large_power_transformer",
+      "supplier_name": "Sunbelt Solomon",
+      "subject": "RFQ – Transformadores reacondicionados/móviles 138/34.5 kV para energización por fases – Campus IA Abilene, TX",
+      "body": "Estimado equipo de Sunbelt Solomon:\n\nEstamos desarrollando un campus de data center para entrenamiento de IA de 200 MW de carga IT en Abilene, Texas, con energización objetivo de la primera fase el 2027-10-01. Les solicitamos cotización para:\n\n- Equipo: Transformador de potencia de subestación (GSU / step-down)\n- Especificación: 100 MVA, 138/34.5 kV, ONAN/ONAF\n- Cantidad estimada: 1–2 unidades como puente temporal mientras llegan las unidades nuevas\n- Lugar de entrega: Abilene, TX, EE. UU. (DAP sitio)\n- Interés: unidades reacondicionadas o móviles en 138/34.5 kV para energización parcial temporal.\n\nAgradeceremos que su respuesta incluya:\n1. Precio unitario y total, con validez de la oferta.\n2. Lead time de fabricación y entrega, y disponibilidad de slots de producción en 2027.\n3. Posibilidad de entregas parciales/escalonadas para una energización por fases.\n4. Unidades en inventario, reacondicionadas o alternativas de catálogo con entrega más corta.\n5. Condiciones de pago, garantía y soporte de puesta en marcha.\n\nDado el calendario, apreciaremos una respuesta preliminar en un plazo de 10 días hábiles. Quedamos atentos para una llamada técnica.\n\nSaludos cordiales,\n[Nombre]\n[Cargo] – Compras de infraestructura crítica\n[Empresa] | [Teléfono] | [Correo]"
+    },
+    {
+      "category": "mv_transformer",
+      "supplier_name": "Eaton",
+      "subject": "RFQ – 115 × Unit substation MV/LV para salas de datos (3,000 kVA, 34.5 kV / 480 V, unit substation) – Campus IA Abilene, TX",
+      "body": "Estimado equipo de Eaton:\n\nEstamos desarrollando un campus de data center para entrenamiento de IA de 200 MW de carga IT en Abilene, Texas, con energización objetivo de la primera fase el 2027-10-01. Les solicitamos cotización para:\n\n- Equipo: Unit substation MV/LV para salas de datos\n- Especificación: 3,000 kVA, 34.5 kV / 480 V, unit substation\n- Cantidad estimada: 115 unidades (redundancia N+1)\n- Lugar de entrega: Abilene, TX, EE. UU. (DAP sitio)\n- Requisitos: diseño estandarizado, eficiencia DOE 2016, coordinación con switchboards de 480 V.\n\nAgradeceremos que su respuesta incluya:\n1. Precio unitario y total, con validez de la oferta.\n2. Lead time de fabricación y entrega, y disponibilidad de slots de producción en 2027.\n3. Posibilidad de entregas parciales/escalonadas para una energización por fases.\n4. Unidades en inventario, reacondicionadas o alternativas de catálogo con entrega más corta.\n5. Condiciones de pago, garantía y soporte de puesta en marcha.\n\nDado el calendario, apreciaremos una respuesta preliminar en un plazo de 10 días hábiles. Quedamos atentos para una llamada técnica.\n\nSaludos cordiales,\n[Nombre]\n[Cargo] – Compras de infraestructura crítica\n[Empresa] | [Teléfono] | [Correo]"
+    },
+    {
+      "category": "mv_switchgear",
+      "supplier_name": "Powell Industries",
+      "subject": "RFQ – 11 × Switchgear de media tensión (anillo 34.5 kV) (Lineup 34.5 kV, 2000 A, vacuum breakers) – Campus IA Abilene, TX",
+      "body": "Estimado equipo de Powell Industries:\n\nEstamos desarrollando un campus de data center para entrenamiento de IA de 200 MW de carga IT en Abilene, Texas, con energización objetivo de la primera fase el 2027-10-01. Les solicitamos cotización para:\n\n- Equipo: Switchgear de media tensión (anillo 34.5 kV)\n- Especificación: Lineup 34.5 kV, 2000 A, vacuum breakers\n- Cantidad estimada: 11 unidades (redundancia N+1)\n- Lugar de entrega: Abilene, TX, EE. UU. (DAP sitio)\n- Requisitos: configuración en anillo, relés de protección con IEC 61850, arc-resistant.\n\nAgradeceremos que su respuesta incluya:\n1. Precio unitario y total, con validez de la oferta.\n2. Lead time de fabricación y entrega, y disponibilidad de slots de producción en 2027.\n3. Posibilidad de entregas parciales/escalonadas para una energización por fases.\n4. Unidades en inventario, reacondicionadas o alternativas de catálogo con entrega más corta.\n5. Condiciones de pago, garantía y soporte de puesta en marcha.\n\nDado el calendario, apreciaremos una respuesta preliminar en un plazo de 10 días hábiles. Quedamos atentos para una llamada técnica.\n\nSaludos cordiales,\n[Nombre]\n[Cargo] – Compras de infraestructura crítica\n[Empresa] | [Teléfono] | [Correo]"
+    },
+    {
+      "category": "lv_switchgear",
+      "supplier_name": "Siemens (Smart Infrastructure)",
+      "subject": "RFQ – 115 × Switchboards de baja tensión por unit substation (Switchboard 480 V, 4000 A, draw-out breakers) – Campus IA Abilene, TX",
+      "body": "Estimado equipo de Siemens (Smart Infrastructure):\n\nEstamos desarrollando un campus de data center para entrenamiento de IA de 200 MW de carga IT en Abilene, Texas, con energización objetivo de la primera fase el 2027-10-01. Les solicitamos cotización para:\n\n- Equipo: Switchboards de baja tensión por unit substation\n- Especificación: Switchboard 480 V, 4000 A, draw-out breakers\n- Cantidad estimada: 115 unidades (redundancia N+1)\n- Lugar de entrega: Abilene, TX, EE. UU. (DAP sitio)\n- Requisitos: interruptores draw-out, medición por circuito, configuración estándar de catálogo.\n\nAgradeceremos que su respuesta incluya:\n1. Precio unitario y total, con validez de la oferta.\n2. Lead time de fabricación y entrega, y disponibilidad de slots de producción en 2027.\n3. Posibilidad de entregas parciales/escalonadas para una energización por fases.\n4. Unidades en inventario, reacondicionadas o alternativas de catálogo con entrega más corta.\n5. Condiciones de pago, garantía y soporte de puesta en marcha.\n\nDado el calendario, apreciaremos una respuesta preliminar en un plazo de 10 días hábiles. Quedamos atentos para una llamada técnica.\n\nSaludos cordiales,\n[Nombre]\n[Cargo] – Compras de infraestructura crítica\n[Empresa] | [Teléfono] | [Correo]"
+    },
+    {
+      "category": "generator",
+      "supplier_name": "Caterpillar",
+      "subject": "RFQ – 115 × Generadores diésel standby (2.5 MWe diésel standby, 480 V o MV) – Campus IA Abilene, TX",
+      "body": "Estimado equipo de Caterpillar:\n\nEstamos desarrollando un campus de data center para entrenamiento de IA de 200 MW de carga IT en Abilene, Texas, con energización objetivo de la primera fase el 2027-10-01. Les solicitamos cotización para:\n\n- Equipo: Generadores diésel standby\n- Especificación: 2.5 MWe diésel standby, 480 V o MV\n- Cantidad estimada: 115 unidades (redundancia N+1)\n- Lugar de entrega: Abilene, TX, EE. UU. (DAP sitio)\n- Requisitos: tier EPA para standby, tanque de 24 h, encapsulado acústico, paralelaje en MV.\n\nAgradeceremos que su respuesta incluya:\n1. Precio unitario y total, con validez de la oferta.\n2. Lead time de fabricación y entrega, y disponibilidad de slots de producción en 2027.\n3. Posibilidad de entregas parciales/escalonadas para una energización por fases.\n4. Unidades en inventario, reacondicionadas o alternativas de catálogo con entrega más corta.\n5. Condiciones de pago, garantía y soporte de puesta en marcha.\n\nDado el calendario, apreciaremos una respuesta preliminar en un plazo de 10 días hábiles. Quedamos atentos para una llamada técnica.\n\nSaludos cordiales,\n[Nombre]\n[Cargo] – Compras de infraestructura crítica\n[Empresa] | [Teléfono] | [Correo]"
+    },
+    {
+      "category": "generator",
+      "supplier_name": "Aggreko",
+      "subject": "RFQ – Renta de generación temporal 20–40 MW para commissioning – Campus IA Abilene, TX",
+      "body": "Estimado equipo de Aggreko:\n\nEstamos desarrollando un campus de data center para entrenamiento de IA de 200 MW de carga IT en Abilene, Texas, con energización objetivo de la primera fase el 2027-10-01. Les solicitamos cotización para:\n\n- Equipo: Generadores diésel standby\n- Especificación: 2.5 MWe diésel standby, 480 V o MV\n- Cantidad estimada: 8–16 unidades de ~2.5 MW en renta por 6–12 meses\n- Lugar de entrega: Abilene, TX, EE. UU. (DAP sitio)\n- Interés: renta de generación temporal de 20–40 MW durante commissioning y arranque de fase 1.\n\nAgradeceremos que su respuesta incluya:\n1. Precio unitario y total, con validez de la oferta.\n2. Lead time de fabricación y entrega, y disponibilidad de slots de producción en 2027.\n3. Posibilidad de entregas parciales/escalonadas para una energización por fases.\n4. Unidades en inventario, reacondicionadas o alternativas de catálogo con entrega más corta.\n5. Condiciones de pago, garantía y soporte de puesta en marcha.\n\nDado el calendario, apreciaremos una respuesta preliminar en un plazo de 10 días hábiles. Quedamos atentos para una llamada técnica.\n\nSaludos cordiales,\n[Nombre]\n[Cargo] – Compras de infraestructura crítica\n[Empresa] | [Teléfono] | [Correo]"
+    },
+    {
+      "category": "ups",
+      "supplier_name": "Vertiv",
+      "subject": "RFQ – 155 × UPS modular para carga IT (1.5 MW UPS modular, baterías Li-ion 5 min) – Campus IA Abilene, TX",
+      "body": "Estimado equipo de Vertiv:\n\nEstamos desarrollando un campus de data center para entrenamiento de IA de 200 MW de carga IT en Abilene, Texas, con energización objetivo de la primera fase el 2027-10-01. Les solicitamos cotización para:\n\n- Equipo: UPS modular para carga IT\n- Especificación: 1.5 MW UPS modular, baterías Li-ion 5 min\n- Cantidad estimada: 155 unidades (redundancia N+1)\n- Lugar de entrega: Abilene, TX, EE. UU. (DAP sitio)\n- Requisitos: arquitectura modular escalable, baterías Li-ion con 5 min de autonomía, eficiencia en modo ECO.\n\nAgradeceremos que su respuesta incluya:\n1. Precio unitario y total, con validez de la oferta.\n2. Lead time de fabricación y entrega, y disponibilidad de slots de producción en 2027.\n3. Posibilidad de entregas parciales/escalonadas para una energización por fases.\n4. Unidades en inventario, reacondicionadas o alternativas de catálogo con entrega más corta.\n5. Condiciones de pago, garantía y soporte de puesta en marcha.\n\nDado el calendario, apreciaremos una respuesta preliminar en un plazo de 10 días hábiles. Quedamos atentos para una llamada técnica.\n\nSaludos cordiales,\n[Nombre]\n[Cargo] – Compras de infraestructura crítica\n[Empresa] | [Teléfono] | [Correo]"
+    },
+    {
+      "category": "cdu",
+      "supplier_name": "CoolIT Systems",
+      "subject": "RFQ – 132 × Coolant Distribution Units para direct-to-chip (CDU in-row/facility 1.5 MW, liquid-to-liquid) – Campus IA Abilene, TX",
+      "body": "Estimado equipo de CoolIT Systems:\n\nEstamos desarrollando un campus de data center para entrenamiento de IA de 200 MW de carga IT en Abilene, Texas, con energización objetivo de la primera fase el 2027-10-01. Les solicitamos cotización para:\n\n- Equipo: Coolant Distribution Units para direct-to-chip\n- Especificación: CDU in-row/facility 1.5 MW, liquid-to-liquid\n- Cantidad estimada: 132 unidades (redundancia N+1)\n- Lugar de entrega: Abilene, TX, EE. UU. (DAP sitio)\n- Requisitos: compatibilidad con racks NVIDIA GB300 NVL72, liquid-to-liquid, redundancia de bombas.\n\nAgradeceremos que su respuesta incluya:\n1. Precio unitario y total, con validez de la oferta.\n2. Lead time de fabricación y entrega, y disponibilidad de slots de producción en 2027.\n3. Posibilidad de entregas parciales/escalonadas para una energización por fases.\n4. Unidades en inventario, reacondicionadas o alternativas de catálogo con entrega más corta.\n5. Condiciones de pago, garantía y soporte de puesta en marcha.\n\nDado el calendario, apreciaremos una respuesta preliminar en un plazo de 10 días hábiles. Quedamos atentos para una llamada técnica.\n\nSaludos cordiales,\n[Nombre]\n[Cargo] – Compras de infraestructura crítica\n[Empresa] | [Teléfono] | [Correo]"
+    },
+    {
+      "category": "chiller",
+      "supplier_name": "Trane",
+      "subject": "RFQ – 29 × Chillers para rechazo de calor (lazo de facility + aire residual) (1,000 TR air-cooled / water-cooled chiller) – Campus IA Abilene, TX",
+      "body": "Estimado equipo de Trane:\n\nEstamos desarrollando un campus de data center para entrenamiento de IA de 200 MW de carga IT en Abilene, Texas, con energización objetivo de la primera fase el 2027-10-01. Les solicitamos cotización para:\n\n- Equipo: Chillers para rechazo de calor (lazo de facility + aire residual)\n- Especificación: 1,000 TR air-cooled / water-cooled chiller\n- Cantidad estimada: 29 unidades (redundancia N+1)\n- Lugar de entrega: Abilene, TX, EE. UU. (DAP sitio)\n- Requisitos: free cooling para clima de Abilene, agua de suministro a alta temperatura para lazo de líquido.\n\nAgradeceremos que su respuesta incluya:\n1. Precio unitario y total, con validez de la oferta.\n2. Lead time de fabricación y entrega, y disponibilidad de slots de producción en 2027.\n3. Posibilidad de entregas parciales/escalonadas para una energización por fases.\n4. Unidades en inventario, reacondicionadas o alternativas de catálogo con entrega más corta.\n5. Condiciones de pago, garantía y soporte de puesta en marcha.\n\nDado el calendario, apreciaremos una respuesta preliminar en un plazo de 10 días hábiles. Quedamos atentos para una llamada técnica.\n\nSaludos cordiales,\n[Nombre]\n[Cargo] – Compras de infraestructura crítica\n[Empresa] | [Teléfono] | [Correo]"
+    },
+    {
+      "category": "busway",
+      "supplier_name": "Schneider Electric",
+      "subject": "RFQ – 400 × Busway para distribución en salas (overhead) (Busway 800 A, 415/480 V) – Campus IA Abilene, TX",
+      "body": "Estimado equipo de Schneider Electric:\n\nEstamos desarrollando un campus de data center para entrenamiento de IA de 200 MW de carga IT en Abilene, Texas, con energización objetivo de la primera fase el 2027-10-01. Les solicitamos cotización para:\n\n- Equipo: Busway para distribución en salas (overhead)\n- Especificación: Busway 800 A, 415/480 V\n- Cantidad estimada: 400 unidades (redundancia N+1)\n- Lugar de entrega: Abilene, TX, EE. UU. (DAP sitio)\n- Requisitos: tap-off boxes con medición, rutas overhead según planos de salas.\n\nAgradeceremos que su respuesta incluya:\n1. Precio unitario y total, con validez de la oferta.\n2. Lead time de fabricación y entrega, y disponibilidad de slots de producción en 2027.\n3. Posibilidad de entregas parciales/escalonadas para una energización por fases.\n4. Unidades en inventario, reacondicionadas o alternativas de catálogo con entrega más corta.\n5. Condiciones de pago, garantía y soporte de puesta en marcha.\n\nDado el calendario, apreciaremos una respuesta preliminar en un plazo de 10 días hábiles. Quedamos atentos para una llamada técnica.\n\nSaludos cordiales,\n[Nombre]\n[Cargo] – Compras de infraestructura crítica\n[Empresa] | [Teléfono] | [Correo]"
+    }
+  ],
+  "disclaimer": "Estimaciones para planificación; validar con proveedores."
+}

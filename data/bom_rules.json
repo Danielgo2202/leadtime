@@ -1,0 +1,54 @@
+{
+  "_note": "Heurísticas aproximadas de dimensionamiento para el demo. Facility MW = it_load_mw * pue_assumed. Redundancia: N+1 suma 1 unidad por bloque; 2N duplica.",
+  "large_power_transformer": {
+    "unit_mva": 100,
+    "formula": "ceil(facility_mw * 1.1 / unit_mva) + redundancy_extra",
+    "redundancy_extra": {"N": 0, "N+1": 1, "2N": "double"},
+    "rating_template": "{unit_mva} MVA, 138/34.5 kV, ONAN/ONAF"
+  },
+  "mv_transformer": {
+    "unit_mva": 3,
+    "formula": "ceil(facility_mw / 2.5) * redundancy_factor",
+    "redundancy_factor": {"N": 1.0, "N+1": 1.1, "2N": 2.0},
+    "rating_template": "3,000 kVA, 34.5 kV / 480 V, unit substation"
+  },
+  "mv_switchgear": {
+    "formula": "ceil(facility_mw / 25) * redundancy_factor",
+    "redundancy_factor": {"N": 1.0, "N+1": 1.0, "2N": 2.0},
+    "unit": "lineup",
+    "rating_template": "Lineup 34.5 kV, 2000 A, vacuum breakers"
+  },
+  "lv_switchgear": {
+    "formula": "= mv_transformer quantity",
+    "unit": "switchboard",
+    "rating_template": "Switchboard 480 V, 4000 A, draw-out breakers"
+  },
+  "generator": {
+    "unit_mw": 2.5,
+    "formula": "ceil(facility_mw / unit_mw) + blocks_extra",
+    "blocks_extra": {"N": 0, "N+1": "ceil(base/10)", "2N": "base"},
+    "rating_template": "2.5 MWe diésel standby, 480 V o MV"
+  },
+  "ups": {
+    "unit_mw": 1.5,
+    "formula": "ceil(it_load_mw / unit_mw) * redundancy_factor",
+    "redundancy_factor": {"N": 1.0, "N+1": 1.15, "2N": 2.0},
+    "rating_template": "1.5 MW UPS modular, baterías Li-ion 5 min"
+  },
+  "cdu": {
+    "unit_mw": 1.5,
+    "formula": "ceil(it_load_mw * liquid_fraction / unit_mw) * 1.15",
+    "skip_if": "liquid_fraction == 0",
+    "rating_template": "CDU in-row/facility 1.5 MW, liquid-to-liquid"
+  },
+  "chiller": {
+    "unit_mw_heat": 3.5,
+    "formula": "ceil(it_load_mw * (1 - liquid_fraction * 0.6) / unit_mw_heat) + 1",
+    "rating_template": "1,000 TR air-cooled / water-cooled chiller"
+  },
+  "busway": {
+    "formula": "ceil(it_load_mw / 0.5)",
+    "unit": "run (~30 m)",
+    "rating_template": "Busway 800 A, 415/480 V"
+  }
+}

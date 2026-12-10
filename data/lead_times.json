@@ -1,0 +1,12 @@
+{
+  "_note": "Rangos ILUSTRATIVOS para el demo, basados en el orden de magnitud reportado públicamente en 2024-2026. Validar con proveedores y fuentes actualizadas antes de mostrarlos como dato real.",
+  "large_power_transformer": {"weeks_low": 120, "weeks_high": 210, "install_buffer_weeks": 16, "bottleneck": "Capacidad limitada de fábricas de transformadores de potencia y de acero eléctrico de grano orientado (GOES); pruebas en fábrica y transporte pesado."},
+  "mv_transformer":          {"weeks_low": 60,  "weeks_high": 130, "install_buffer_weeks": 8,  "bottleneck": "Demanda simultánea de utilities, renovables y data centers; núcleos de acero eléctrico."},
+  "mv_switchgear":           {"weeks_low": 50,  "weeks_high": 100, "install_buffer_weeks": 8,  "bottleneck": "Componentes de interrupción en vacío y relés de protección; backlog de OEMs."},
+  "lv_switchgear":           {"weeks_low": 30,  "weeks_high": 70,  "install_buffer_weeks": 6,  "bottleneck": "Interruptores de potencia (circuit breakers) de gran amperaje agotados."},
+  "generator":               {"weeks_low": 50,  "weeks_high": 110, "install_buffer_weeks": 10, "bottleneck": "Motores diésel de gran potencia; los hyperscalers reservan capacidad de producción anual."},
+  "ups":                     {"weeks_low": 25,  "weeks_high": 60,  "install_buffer_weeks": 6,  "bottleneck": "Módulos de potencia y baterías de ion-litio."},
+  "cdu":                     {"weeks_low": 20,  "weeks_high": 52,  "install_buffer_weeks": 6,  "bottleneck": "Demanda explosiva por racks de GPU de alta densidad; pocos fabricantes con producción a escala."},
+  "chiller":                 {"weeks_low": 30,  "weeks_high": 70,  "install_buffer_weeks": 8,  "bottleneck": "Compresores y unidades de gran tonelaje."},
+  "busway":                  {"weeks_low": 16,  "weeks_high": 40,  "install_buffer_weeks": 4,  "bottleneck": "Cobre y fabricación a medida."}
+}

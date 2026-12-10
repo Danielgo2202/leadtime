@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+pydantic>=2
+anthropic
+python-dotenv
+sse-starlette
+pytest
+pytest-asyncio
+httpx2  # cliente HTTP de TestClient (starlette) en tests/test_api.py
