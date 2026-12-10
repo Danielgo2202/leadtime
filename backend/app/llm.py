@@ -45,8 +45,8 @@ T = TypeVar("T", bound=BaseModel)
 
 PROVIDERS = ("vertex", "anthropic", "gemini", "ollama", "none")
 DEFAULT_MODEL = "claude-sonnet-5-5"            # anthropic (LEADTIME_MODEL)
-DEFAULT_VERTEX_MODEL = "gemini-2.5-flash"      # VERTEX_MODEL
-DEFAULT_VERTEX_LOCATION = "us-central1"        # GOOGLE_CLOUD_LOCATION
+DEFAULT_VERTEX_MODEL = "gemini-3.5-flash-lite"   # VERTEX_MODEL (2.5 está retirado)
+DEFAULT_VERTEX_LOCATION = "global"             # GOOGLE_CLOUD_LOCATION (3.x solo en global)
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"  # GEMINI_MODEL. Plan gratuito: flash-lite 15 req/min;
 #   gemini-3.5-flash solo 20 req/DÍA (no alcanza para un análisis de ~21 llamadas).
 DEFAULT_OLLAMA_MODEL = "qwen2.5-coder:3b"      # OLLAMA_MODEL

@@ -246,7 +246,7 @@ def test_health_reports_vertex_and_double_validate(monkeypatch):
     assert r.status_code == 200
     body = r.json()
     assert body["provider"] == "vertex"
-    assert body["model"] == "gemini-2.5-flash"
+    assert body["model"] == "gemini-3.5-flash-lite"
     assert body["llm_enabled"] is True
     assert body["double_validate"] == "critical"
 
