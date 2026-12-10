@@ -72,17 +72,17 @@ Input (texto o scenario_id)
 - **Hecho cuando:** `cd backend && .venv/Scripts/python -m pytest -q` pasa al 100% y una ejecución local con ADC + Vertex AI real completa `hyperscale_texas`.
 
 ### F2 — Frontend: Rediseño UI/UX *(Persona B · `../leadtime-frontend`)*
-- [ ] F2.1 Ejecutar auditoría visual/UX sobre `frontend/` usando las skills `ui-ux-pro-max` e `impeccable`.
-- [ ] F2.2 Refinar `frontend/app/globals.css`, `frontend/app/page.tsx` y componentes (`InputPanel`, `ProgressPanel`, `ExecutiveSummary`, `SpecSummary`, `Timeline`, `RiskTable`, `BomTable`, `SupplierCards`, `RfqList`):
+- [x] F2.1 Ejecutar auditoría visual/UX sobre `frontend/` usando las skills `ui-ux-pro-max` e `impeccable`.
+- [x] F2.2 Refinar `frontend/app/globals.css`, `frontend/app/page.tsx` y componentes (`InputPanel`, `ProgressPanel`, `ExecutiveSummary`, `SpecSummary`, `Timeline`, `RiskTable`, `BomTable`, `SupplierCards`, `RfqList`):
   - Header de estado del motor (`Vertex AI · Doble Validación` vs `Determinista`).
   - Stepper de progreso en vivo con visibilidad de pasos paralelos y validación doble.
   - Filtros por nivel de riesgo en `RiskTable` / `Timeline`, badges claros en `SupplierCards`, copia y exportación Markdown/JSON en `RfqList`.
-- [ ] F2.3 Configurar `output: "standalone"` en `frontend/next.config.ts` para empaquetado Docker.
+- [x] F2.3 Configurar `output: "standalone"` en `frontend/next.config.ts` para empaquetado Docker.
 - **Hecho cuando:** `cd frontend && npm run lint && npm run build` pasan sin errores y la UI se verifica end-to-end contra el backend.
 
 ### F3 — Contenedores y Despliegue en GCP (`gcloud` CLI) *(Persona A · `../leadtime-backend`)*
 - [x] F3.1 Crear `backend/Dockerfile` y `backend/.dockerignore` (incluyendo `data/` y exponiendo `${PORT:-8080}`).
-- [ ] F3.2 Crear `frontend/Dockerfile` y `frontend/.dockerignore` (build multi-stage `standalone` con `ARG NEXT_PUBLIC_API_URL`).
+- [x] F3.2 Crear `frontend/Dockerfile` y `frontend/.dockerignore` (build multi-stage `standalone` con `ARG NEXT_PUBLIC_API_URL`).
 - [x] F3.3 Crear `scripts/deploy_gcp.sh` idempotente (`set -euo pipefail`) que:
   - Crea el proyecto nuevo y vincula facturación `01110F-49B9DB-7F808C`.
   - Habilita `run.googleapis.com`, `cloudbuild.googleapis.com`, `artifactregistry.googleapis.com`, `aiplatform.googleapis.com`.

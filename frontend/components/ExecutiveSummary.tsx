@@ -4,11 +4,11 @@ import type { RiskItem, RiskLevel } from "@/lib/types";
 /** Mismo orden, textos y colores que la leyenda del semáforo (RiskLegend) y la tabla. */
 const LEVELS: RiskLevel[] = ["critical", "high", "medium", "low"];
 
-/** Fondo/borde de cada tarjeta, alineado con RISK_STYLE (rojo, naranja, amarillo, verde). */
+/** Fondo/borde de cada tarjeta, alineado con RISK_STYLE (rojo, ámbar, cian, verde: docs/brand-guidelines.md). */
 const CARD_TONE: Record<RiskLevel, string> = {
   critical: "border-red-500/60 bg-red-500/[0.10]",
-  high: "border-orange-500/60 bg-orange-500/[0.08]",
-  medium: "border-yellow-400/50 bg-yellow-400/[0.06]",
+  high: "border-amber-500/60 bg-amber-500/[0.08]",
+  medium: "border-sky-400/50 bg-sky-400/[0.06]",
   low: "border-green-500/50 bg-green-500/[0.06]",
 };
 
@@ -16,7 +16,7 @@ const CARD_TONE: Record<RiskLevel, string> = {
 export function ExecutiveSummary({ summary, items }: { summary?: string; items: RiskItem[] }) {
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {LEVELS.map((level) => {
           const list = items.filter((i) => i.risk === level);
           const empty = list.length === 0;

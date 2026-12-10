@@ -17,10 +17,10 @@ export function weeksToMonths(w: number): string {
 
 export function RiskLegend() {
   return (
-    <div className="grid grid-cols-4 gap-3">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {LEVELS.map((l) => (
         <div key={l} className="flex gap-3 rounded-lg border border-white/10 bg-black/20 px-3.5 py-3">
-          <span className={`mt-1 h-3.5 w-3.5 shrink-0 rounded-full ${RISK_STYLE[l].dot}`} />
+          <span className={`mt-1 h-3.5 w-3.5 shrink-0 rounded-full ${RISK_STYLE[l].dot}`} aria-hidden />
           <div>
             <div className={`text-[15px] font-semibold ${RISK_STYLE[l].text}`}>{RISK_LABEL[l]}</div>
             <p className="text-sm leading-snug text-zinc-400">{RISK_HELP[l]}</p>
@@ -35,10 +35,14 @@ export function RiskTable({
   items,
   bom,
   criticalPath,
+  filtered = false,
 }: {
+  /** Equipos a mostrar (ya filtrados por nivel del semáforo). */
   items: RiskItem[];
   bom: BomItem[];
   criticalPath: Category[];
+  /** Hay un filtro activo (cambia el mensaje cuando no queda ningún equipo). */
+  filtered?: boolean;
 }) {
   const [open, setOpen] = useState<Set<Category>>(new Set());
   const today = useToday();
@@ -52,15 +56,21 @@ export function RiskTable({
       else n.add(c);
       return n;
     });
-  const allOpen = open.size === items.length && items.length > 0;
+  const allOpen = items.length > 0 && items.every((i) => open.has(i.category));
 
   return (
     <Panel className="overflow-hidden">
-      <table className="w-full text-[15px]">
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[860px] text-[15px]">
+        <caption className="sr-only">
+          Equipos ordenados por urgencia. Usa el botón de cada equipo para ver por qué tiene ese nivel y qué puedes hacer.
+        </caption>
         <thead>
           <tr className="border-b border-white/10 bg-black/30 text-left text-sm text-zinc-400">
-            <th className="w-10 py-3 pl-5" />
-            <th className="py-3 pr-4 font-medium">Equipo y para qué sirve</th>
+            <th scope="col" className="w-10 py-3 pl-5">
+              <span className="sr-only">Semáforo</span>
+            </th>
+            <th scope="col" className="py-3 pr-4 font-medium">Equipo y para qué sirve</th>
             <th className="py-3 pr-4 text-right font-medium">Cantidad</th>
             <th className="py-3 pr-4 font-medium">Tamaño de cada uno</th>
             <th className="py-3 pr-4 font-medium">Tarda en llegar</th>
@@ -69,7 +79,7 @@ export function RiskTable({
               <button
                 type="button"
                 onClick={() => setOpen(allOpen ? new Set() : new Set(items.map((i) => i.category)))}
-                className="text-sm text-amber-400/90 hover:text-amber-300"
+                className="rounded text-sm text-amber-400/90 hover:text-amber-300"
               >
                 {allOpen ? "Ocultar detalles" : "Ver todos los detalles"}
               </button>
@@ -77,12 +87,20 @@ export function RiskTable({
           </tr>
         </thead>
         <tbody>
+          {sorted.length === 0 && (
+            <tr>
+              <td colSpan={7} className="px-5 py-10 text-center text-zinc-400">
+                {filtered ? "Ningún equipo con los niveles seleccionados." : "Revisando equipos…"}
+              </td>
+            </tr>
+          )}
           {sorted.map((r) => {
             const b = bom.find((x) => x.category === r.category);
             const isOpen = open.has(r.category);
             const onCp = criticalPath.includes(r.category);
             const deltaW = today !== null ? weeksBetween(today, parseISODate(r.order_by)) : null;
             const st = RISK_STYLE[r.risk];
+            const detailId = `risk-detail-${r.category}`;
             return (
               <Fragment key={r.category}>
                 <tr
@@ -92,10 +110,21 @@ export function RiskTable({
                   }`}
                 >
                   <td className={`py-4 pl-5 ${onCp ? "border-l-[3px] border-amber-400" : "border-l-[3px] border-transparent"}`}>
-                    <span className={`mt-1 block h-4 w-4 rounded-full ${st.dot}`} title={RISK_LABEL[r.risk]} />
+                    <span className={`mt-1 block h-4 w-4 rounded-full ${st.dot}`} title={RISK_LABEL[r.risk]} aria-hidden />
                   </td>
                   <td className="max-w-[360px] py-4 pr-4">
-                    <div className="text-[17px] font-semibold text-zinc-50">{CATEGORY_LABEL[r.category]}</div>
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={detailId}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggle(r.category);
+                      }}
+                      className="rounded text-left text-[17px] font-semibold text-zinc-50 hover:text-amber-200"
+                    >
+                      {CATEGORY_LABEL[r.category]}
+                    </button>
                     <div className="mt-0.5 text-sm leading-snug text-zinc-400">{CATEGORY_PURPOSE[r.category]}</div>
                     {onCp && (
                       <div
@@ -136,10 +165,10 @@ export function RiskTable({
                   </td>
                 </tr>
                 {isOpen && (
-                  <tr className="border-b border-white/5 bg-black/30">
+                  <tr id={detailId} className="border-b border-white/5 bg-black/30">
                     <td />
                     <td colSpan={6} className="py-5 pr-6">
-                      <div className="grid grid-cols-[1.3fr_1fr] gap-8">
+                      <div className="grid gap-8 md:grid-cols-[1.3fr_1fr]">
                         <div>
                           <div className="mb-1 text-sm font-semibold text-zinc-400">¿Por qué este nivel?</div>
                           <p className="leading-relaxed text-zinc-200">{r.explanation}</p>
@@ -172,6 +201,7 @@ export function RiskTable({
           })}
         </tbody>
       </table>
+      </div>
     </Panel>
   );
 }

@@ -11,8 +11,8 @@ import { RiskLegend, RiskTable } from "@/components/RiskTable";
 import { SpecSummary } from "@/components/SpecSummary";
 import { SupplierCards, SupplierLegend } from "@/components/SupplierCards";
 import { Timeline } from "@/components/Timeline";
-import { Section } from "@/components/ui";
-import { initialState, reduceEvent, type AnalysisState } from "@/lib/analysis";
+import { RISK_LEVELS, RiskFilter, Section, ShieldCheckIcon } from "@/components/ui";
+import { initialState, reduceEvent, type AgentStep, type AnalysisState } from "@/lib/analysis";
 import {
   API_URL,
   BACKEND_START_CMD,
@@ -34,8 +34,10 @@ import {
   type Category,
   type Health,
   type Pace,
+  type AnalysisResult,
   type Rfq,
   type RiskItem,
+  type RiskLevel,
   type Scenario,
 } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
@@ -96,6 +98,8 @@ export default function Home() {
   const [elapsed, setElapsed] = useState(0);
   const [scenarioError, setScenarioError] = useState<string | null>(null);
   const [backend, setBackend] = useState<BackendState>({ kind: "loading" });
+  /** Niveles del semáforo visibles en la tabla y el calendario (vacío = todos). */
+  const [riskFilter, setRiskFilter] = useState<Set<RiskLevel>>(() => new Set());
   const unsubRef = useRef<Unsubscribe | null>(null);
   /** Última petición lanzada (para el botón "Reintentar" tras un error). */
   const [lastReq, setLastReq] = useState<AnalyzeRequest | null>(null);
@@ -112,6 +116,7 @@ export default function Home() {
     unsubRef.current?.();
     setLastReq(req);
     setState(initialState("running"));
+    setRiskFilter(new Set());
     setStartedAt(Date.now());
     setElapsed(0);
     unsubRef.current = streamAnalysis(req, (ev) => setState((s) => reduceEvent(s, ev)), {
@@ -196,36 +201,54 @@ export default function Home() {
   const started = state.phase !== "idle";
   const supplierStep = state.steps.suppliers.status;
   const riskComplete = riskItems.length >= categories.length && !!state.bom;
+  const validatedSteps = backend.kind === "ok" ? doubleValidatedSteps(backend.health) : [];
+  const riskCounts = Object.fromEntries(
+    RISK_LEVELS.map((l) => [l, riskItems.filter((r) => r.risk === l).length]),
+  ) as Record<RiskLevel, number>;
+  const visibleRisk = riskFilter.size ? riskItems.filter((r) => riskFilter.has(r.risk)) : riskItems;
+  /** Resultado completo para exportar (el final, o uno armado con lo recibido si ya está todo). */
+  const exportReport: AnalysisResult | undefined =
+    state.result ??
+    (state.spec && state.bom && state.riskReport
+      ? {
+          spec: state.spec,
+          bom: state.bom,
+          suppliers: categories.map((c) => state.suppliers[c]).filter((x): x is NonNullable<typeof x> => !!x),
+          risk: state.riskReport,
+          rfqs,
+          disclaimer,
+        }
+      : undefined);
 
   return (
     <div className="flex min-h-screen flex-col">
       {/* Encabezado */}
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0a0c0f]/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-6">
+        <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Logo />
             <div className="flex items-baseline gap-3">
               <span className="text-xl font-bold tracking-tight text-zinc-50">
                 Lead<span className="text-amber-400">Time</span>
               </span>
-              <span className="hidden text-[15px] text-zinc-400 md:inline">
+              <span className="hidden text-[15px] text-zinc-400 lg:inline">
                 Qué equipos pedir para tu data center, cuándo y a quién
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-4 text-sm">
-            <a href="#glosario" className="font-medium text-zinc-300 hover:text-amber-300">
+          <div className="flex min-w-0 items-center gap-3 text-sm sm:gap-4">
+            <a href="#glosario" className="hidden rounded font-medium text-zinc-300 hover:text-amber-300 sm:inline">
               Glosario
             </a>
             {started && (
-              <span className={`font-mono ${running ? "text-amber-300" : "text-zinc-500"}`}>{elapsed.toFixed(1)} s</span>
+              <span className={`hidden font-mono sm:inline ${running ? "text-amber-300" : "text-zinc-400"}`}>{elapsed.toFixed(1)} s</span>
             )}
             <ModeBadge backend={backend} />
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1240px] flex-1 space-y-12 px-6 pb-28 pt-8">
+      <main className="mx-auto w-full max-w-[1240px] flex-1 space-y-12 px-4 pb-32 pt-8 sm:px-6">
         <div className="space-y-4">
           {backend.kind === "offline" && (
             <BackendOffline message={backend.message} detail={backend.detail} onRetry={retryConnect} />
@@ -265,11 +288,11 @@ export default function Home() {
               title={running ? "Analizando tu proyecto…" : state.phase === "done" ? "Análisis terminado" : "El análisis se detuvo"}
               subtitle="Cinco asistentes trabajan en orden; los tres últimos revisan cada equipo a la vez."
             >
-              <ProgressPanel state={state} categories={categories} />
+              <ProgressPanel state={state} categories={categories} validatedSteps={validatedSteps} />
               {state.error && (
                 <div
                   role="alert"
-                  className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-red-500/40 bg-red-500/10 px-5 py-3.5 text-[15px] text-red-200"
+                  className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-500/40 bg-red-500/10 px-5 py-3.5 text-[15px] text-red-200"
                 >
                   <span>{state.error}</span>
                   {!running && lastReq && (
@@ -296,7 +319,7 @@ export default function Home() {
                 </details>
               )}
               {state.phase === "done" && state.finalMessage && (
-                <p className="mt-2 font-mono text-xs text-zinc-600">{state.finalMessage}</p>
+                <p className="mt-2 font-mono text-xs text-zinc-500">{state.finalMessage}</p>
               )}
             </Section>
           </div>
@@ -335,7 +358,13 @@ export default function Home() {
           >
             <div className="space-y-4">
               <RiskLegend />
-              <RiskTable items={riskItems} bom={state.bom?.items ?? []} criticalPath={criticalPath} />
+              <RiskFilter counts={riskCounts} selected={riskFilter} onChange={setRiskFilter} />
+              <RiskTable
+                items={visibleRisk}
+                bom={state.bom?.items ?? []}
+                criticalPath={criticalPath}
+                filtered={riskFilter.size > 0}
+              />
             </div>
           </Section>
         )}
@@ -345,8 +374,20 @@ export default function Home() {
             index="04"
             title="Calendario de pedidos"
             subtitle="Desde hoy hasta que el data center empieza a operar. El rombo marca el último día para pedir cada equipo."
+            right={
+              riskFilter.size > 0 ? (
+                <span className="text-sm text-amber-300">
+                  Mostrando {visibleRisk.length} de {riskItems.length} equipos
+                </span>
+              ) : null
+            }
           >
-            <Timeline items={riskItems} target={state.spec.target_energization} criticalPath={criticalPath} />
+            <Timeline
+              items={visibleRisk}
+              scaleItems={riskItems}
+              target={state.spec.target_energization}
+              criticalPath={criticalPath}
+            />
           </Section>
         )}
 
@@ -368,7 +409,7 @@ export default function Home() {
             subtitle="Un RFQ es un correo para pedir precio y plazo de entrega a un proveedor. Aquí los tienes redactados: ábrelos, cópialos y pégalos en tu email."
             right={<span className="text-sm text-zinc-500">{rfqs.length} correos listos</span>}
           >
-            <RfqList rfqs={rfqs} />
+            <RfqList rfqs={rfqs} report={exportReport} />
           </Section>
         )}
 
@@ -391,7 +432,7 @@ export default function Home() {
 
       {/* Aviso fijo */}
       <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-amber-400/40 bg-[#0d0f12]/95 backdrop-blur">
-        <div className="mx-auto flex h-12 max-w-[1240px] items-center gap-3 px-6">
+        <div className="mx-auto flex min-h-12 max-w-[1240px] items-center gap-3 px-4 py-2 sm:px-6">
           <svg viewBox="0 0 20 20" fill="currentColor" className="h-5 w-5 shrink-0 text-amber-400" aria-hidden>
             <path
               fillRule="evenodd"
@@ -399,7 +440,7 @@ export default function Home() {
               clipRule="evenodd"
             />
           </svg>
-          <span className="text-base font-semibold text-amber-200">{disclaimer}</span>
+          <span className="text-sm font-semibold text-amber-200 sm:text-base">{disclaimer}</span>
           <span className="ml-auto hidden text-sm text-zinc-500 md:inline">Plazos ilustrativos · no es una cotización</span>
         </div>
       </footer>
@@ -407,28 +448,54 @@ export default function Home() {
   );
 }
 
+const PROVIDER_LABEL: Record<string, string> = { vertex: "Vertex AI", anthropic: "Anthropic", gemini: "Gemini", ollama: "Ollama" };
+const CRITICAL_STEPS: AgentStep[] = ["spec", "risk", "rfq"];
+
+/** Pasos con doble validación IA según /api/health (backend: LEADTIME_DOUBLE_VALIDATE, default "critical"). */
+function doubleValidatedSteps(h: Health): AgentStep[] {
+  if (!h.llm_enabled) return [];
+  const mode = (h.double_validate ?? "critical").toLowerCase();
+  if (mode === "all") return ["spec", "bom", "suppliers", "risk", "rfq"];
+  if (mode === "critical") return CRITICAL_STEPS;
+  return [];
+}
+
+/** Estado del motor (PLAN.md F2.2): "Vertex AI · Doble Validación" vs "Determinista". */
 function ModeBadge({ backend }: { backend: BackendState }) {
-  if (USE_MOCK)
-    return (
-      <span className="rounded-md border border-violet-500/40 px-2 py-0.5 text-violet-300" title="Datos simulados (NEXT_PUBLIC_USE_MOCK=1)">
-        Datos de prueba
-      </span>
-    );
-  if (backend.kind === "loading") return <span className="text-zinc-600">conectando…</span>;
+  if (backend.kind === "loading") return <span className="text-zinc-500">conectando…</span>;
   if (backend.kind === "offline")
     return (
-      <span className="rounded-md border border-red-500/40 px-2 py-0.5 text-red-300" title={backend.message}>
+      <span role="status" className="whitespace-nowrap rounded-md border border-red-500/40 px-2 py-0.5 text-red-300" title={backend.message}>
         Sin conexión
       </span>
     );
   const h = backend.health;
   const llm = h.llm_enabled;
+  const dv = doubleValidatedSteps(h).length > 0;
+  const provider = PROVIDER_LABEL[h.provider] ?? h.provider;
+  const prefix = USE_MOCK ? "Prueba · " : "";
+  const full = llm ? (dv ? `${provider} · Doble Validación` : provider) : "Determinista";
+  const short = llm ? (dv ? `${provider} · 2×` : provider) : "Determinista";
+  const detail = [
+    USE_MOCK ? "Datos de prueba (NEXT_PUBLIC_USE_MOCK=1)" : API_URL,
+    llm ? `IA: ${h.provider}/${h.model}` : "cálculo con reglas fijas, sin IA",
+    llm ? `doble validación: ${h.double_validate ?? "critical"}` : null,
+    h.reason,
+    h.web_search ? "búsqueda web activa" : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const tone = USE_MOCK
+    ? "border-violet-500/40 text-violet-300"
+    : llm
+      ? "border-sky-400/50 bg-sky-400/10 text-sky-200"
+      : "border-zinc-500/40 text-zinc-200";
   return (
-    <span
-      className={`rounded-md border px-2 py-0.5 ${llm ? "border-sky-500/40 text-sky-300" : "border-zinc-500/40 text-zinc-300"}`}
-      title={`${API_URL} · ${llm ? `IA: ${h.provider}/${h.model}` : "modo determinista"}${h.reason ? ` · ${h.reason}` : ""}${h.web_search ? " · búsqueda web activa" : ""}`}
-    >
-      {llm ? "Con IA" : "Cálculo con reglas"}
+    <span role="status" title={detail} className={`inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 ${tone}`}>
+      {dv ? <ShieldCheckIcon className="h-3.5 w-3.5 shrink-0" /> : <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />}
+      <span className="sr-only">Motor de análisis: </span>
+      <span className="sm:hidden">{prefix + short}</span>
+      <span className="hidden sm:inline">{prefix + full}</span>
     </span>
   );
 }
@@ -436,8 +503,8 @@ function ModeBadge({ backend }: { backend: BackendState }) {
 function BackendOffline({ message, detail, onRetry }: { message: string; detail: string; onRetry: () => void }) {
   return (
     <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/[0.07] px-6 py-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 flex-1">
           <div className="text-lg font-semibold text-red-300">{message}</div>
           <p className="mt-1 text-[15px] text-zinc-400">
             Mientras tanto puedes revisar los ejemplos y llenar el formulario; podrás analizar en cuanto vuelva la conexión.
@@ -448,7 +515,7 @@ function BackendOffline({ message, detail, onRetry }: { message: string; detail:
               Dirección: <span className="font-mono">{API_URL}</span> · <span className="font-mono">{detail}</span>
             </p>
             <p className="mt-1">Para arrancarlo, desde la raíz del proyecto:</p>
-            <code className="mt-1 block select-all rounded-lg bg-black/50 px-3 py-2 font-mono text-sm text-amber-200">
+            <code className="mt-1 block select-all rounded-lg bg-black/50 px-3 py-2 font-mono text-sm text-amber-200 [overflow-wrap:anywhere]">
               {BACKEND_START_CMD}
             </code>
           </details>
@@ -485,7 +552,7 @@ function EmptyState() {
   return (
     <div>
       <h2 className="mb-3 text-xl font-semibold text-zinc-200">¿Qué vas a obtener?</h2>
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((s) => (
           <div key={s.n} className="rounded-xl border border-dashed border-white/15 p-5">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-400/15 font-mono text-sm font-bold text-amber-300">

@@ -44,7 +44,7 @@ export function Glossary() {
         <span className="text-sm font-semibold text-amber-400 group-open:hidden">Mostrar</span>
         <span className="hidden text-sm font-semibold text-amber-400 group-open:inline">Ocultar</span>
       </summary>
-      <dl className="grid grid-cols-2 gap-x-8 gap-y-4 border-t border-white/10 px-6 py-5">
+      <dl className="grid gap-x-8 md:grid-cols-2 gap-y-4 border-t border-white/10 px-6 py-5">
         {TERMS.map((t) => (
           <div key={t.term}>
             <dt className="text-[15px] font-semibold text-amber-200">{t.term}</dt>

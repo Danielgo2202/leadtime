@@ -10,6 +10,7 @@
 | Variable | Default | Uso |
 |---|---|---|
 | `NEXT_PUBLIC_USE_MOCK` | `0` | `1` = sin backend: usa `mocks/*.json` y un SSE simulado |
+| `NEXT_PUBLIC_MOCK_ENGINE` | — | Solo con mock: `vertex` simula Vertex AI + doble validación (header y stepper de F2) |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | URL del backend FastAPI |
 
 Son `NEXT_PUBLIC_*`: se incrustan en `next build`; tras cambiarlas hay que reconstruir (`npm run build`).
