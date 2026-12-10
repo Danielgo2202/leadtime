@@ -62,3 +62,8 @@ data/
 - [ ] Los 3 escenarios de `demo_scenarios.json` corren end-to-end en < 90 s sin web search.
 - [ ] La UI muestra: progreso en vivo por agente → tabla de riesgo (semáforo) → timeline "pedir antes de" → tarjetas de proveedores → RFQs copiables.
 - [ ] Texto libre del usuario también funciona.
+
+## Memoria compartida del equipo (Engram)
+- La memoria del agente se comparte por git en `.engram/` (proyecto `leadtime`).
+- Setup por persona (una vez): instalar Engram v3 (binario de GitHub Releases o `go install github.com/Gentleman-Programming/engram/v3/cmd/engram@latest`) y `jq`, luego `engram setup claude-code` y reiniciar Claude Code.
+- Al hacer pull: `engram sync --import`. Antes de commit: `engram sync --project leadtime` y revisar `.engram/` (nada de API keys ni datos personales).
