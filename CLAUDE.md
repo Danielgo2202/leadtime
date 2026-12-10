@@ -67,3 +67,11 @@ data/
 - La memoria del agente se comparte por git en `.engram/` (proyecto `leadtime`).
 - Setup por persona (una vez): instalar Engram v3 (binario de GitHub Releases o `go install github.com/Gentleman-Programming/engram/v3/cmd/engram@latest`) y `jq`, luego `engram setup claude-code` y reiniciar Claude Code.
 - Al hacer pull: `engram sync --import`. Antes de commit: `engram sync --project leadtime` y revisar `.engram/` (nada de API keys ni datos personales).
+
+## Plan, Equipo y Skills
+- Plan vigente por fases: `PLAN.md` (marcar `- [x]` al completar cada tarea).
+- Flujo de 2 personas con worktrees, PRs y auditoría cruzada (`gh`): `docs/TEAM_WORKFLOW.md`.
+- Identidad y marca: `docs/brand-guidelines.md`.
+- Skills compartidas en `.agents/skills/` y `.claude/skills/` (inventario en `docs/SKILLS.md`):
+  - Diseño/UI/Marca: `taste-skill`, `emil-design-eng`, `ui-ux-pro-max`, `impeccable`, `design`, `design-system`, `ui-styling`, `brand`.
+  - Ingeniería y auditoría: `tdd`, `code-review`, `grill-me`, `to-spec`, `writing-for-agents`, `leadtime-auditar`.
