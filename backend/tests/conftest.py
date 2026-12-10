@@ -25,4 +25,5 @@ def _no_real_llm(monkeypatch):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("LEADTIME_RATE_LIMIT_BACKOFF", "0")
     monkeypatch.setenv("ENABLE_WEB_SEARCH", "0")
+    monkeypatch.setenv("LEADTIME_DEMO_PACING", "0")  # SSE sin ritmo de demo (rápido)
     yield

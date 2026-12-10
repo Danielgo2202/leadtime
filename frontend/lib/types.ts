@@ -111,10 +111,26 @@ export interface AnalysisResult {
   disclaimer: string;
 }
 
+// ---------- Entrada estructurada del formulario (prioridad: spec > scenario_id > text) ----------
+export interface SpecInput {
+  name?: string | null;
+  it_load_mw: number; // > 0, <= 2000
+  location: string;
+  country: string; // ISO-2, default "US"
+  cooling: CoolingType;
+  target_energization: string; // ISO date "YYYY-MM-DD"
+  redundancy: Redundancy; // default "N+1"
+  liquid_fraction?: number | null; // 0..1
+}
+
 export interface AnalyzeRequest {
   text?: string | null;
   scenario_id?: string | null;
+  spec?: SpecInput | null;
 }
+
+/** Ritmo del stream: "demo" alarga las pausas (~15–20 s) para presentar; "fast" va a máxima velocidad. */
+export type Pace = "demo" | "fast";
 
 export type StreamStep = "spec" | "bom" | "suppliers" | "risk" | "rfq" | "done";
 export type StreamStatus = "running" | "done" | "error";
@@ -132,6 +148,8 @@ export interface Scenario {
   id: string;
   label: string;
   text: string;
+  /** Valores para autocompletar el formulario (backends antiguos pueden no enviarlo). */
+  form?: SpecInput | null;
 }
 
 // ---------- GET /api/health (backend/app/main.py: Health) ----------
@@ -143,4 +161,6 @@ export interface Health {
   web_search: boolean;
   mode: "llm" | "deterministic" | string;
   reason?: string | null;
+  /** true si el backend alarga el stream por defecto (modo presentación). */
+  demo_pacing?: boolean;
 }
