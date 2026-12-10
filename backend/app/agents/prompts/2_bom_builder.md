@@ -8,6 +8,7 @@ Reglas:
 - Si `liquid_fraction` = 0, omite CDUs.
 - `rating` debe ser concreto y realista (ej. "80 MVA, 138/34.5 kV, ONAN/ONAF", "3,000 kVA, 34.5 kV / 480 V", "2.5 MWe diésel standby").
 - `sizing_rationale`: 1–2 frases que un ingeniero eléctrico aceptaría, mencionando el supuesto de redundancia.
-- Escribe descripciones en español; deja términos técnicos estándar en inglés (switchgear, busway, CDU).
+- Escribe `description` y `sizing_rationale` en español llano, para un VP no técnico: nombres comunes ("transformador principal de la subestación", "transformadores de distribución", "tableros eléctricos de media/baja tensión") y sin siglas como HV/MV/LV, ONAN/ONAF o "lineup". Las siglas técnicas solo van en `rating`.
+- Si la redundancia es 2N, no menciones "N+1" (y viceversa).
 
 Responde SOLO con JSON válido que cumpla el esquema.

@@ -113,9 +113,23 @@ class AnalysisResult(BaseModel):
     disclaimer: str = "Estimaciones para planificación; validar con proveedores."
 
 
+class SpecInput(BaseModel):
+    """Entrada estructurada desde el formulario (alternativa a `text`/`scenario_id`)."""
+    name: str | None = None
+    it_load_mw: float = Field(gt=0, le=2000)
+    location: str               # ej. "Texas" o "Querétaro"
+    country: str = "US"         # código ISO-2: US, MX, CA, BR, CL, CO, ES...
+    cooling: CoolingType
+    target_energization: date
+    redundancy: Literal["N", "N+1", "2N"] = "N+1"
+    liquid_fraction: float | None = Field(default=None, ge=0, le=1)  # si None, se deriva de cooling
+
+
 class AnalyzeRequest(BaseModel):
+    """Prioridad de entrada: spec > scenario_id > text."""
     text: str | None = None
     scenario_id: str | None = None
+    spec: SpecInput | None = None
 
 
 class StreamEvent(BaseModel):

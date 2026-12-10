@@ -33,63 +33,63 @@ def classify_risk(order_by: date, today: date) -> RiskLevel:
 # ------------------------------------------------ plantillas de fallback
 MITIGATIONS_ES: dict[Category, list[str]] = {
     Category.large_power_transformer: [
-        "Reservar slot de producción con anticipo y framework agreement con 2 fabricantes.",
-        "Especificar un rating estándar del fabricante (100 MVA, 138/34.5 kV) para entrar en su línea de producción.",
-        "Evaluar transformador reacondicionado o móvil como puente y energizar por fases.",
+        "Apartar un turno de fabricación pagando un anticipo y firmar un contrato marco con 2 fabricantes.",
+        "Pedir un modelo estándar del catálogo del fabricante en lugar de uno a la medida: se fabrica antes.",
+        "Evaluar un transformador reacondicionado o móvil como solución temporal y energizar por etapas.",
     ],
     Category.mv_transformer: [
-        "Dividir la orden entre 2–3 fabricantes, incluyendo opciones de nearshoring en México.",
-        "Estandarizar a un solo rating (3,000 kVA, 34.5 kV/480 V) para acceder a inventario y producción en serie.",
-        "Energizar por fases: comprometer primero las unidades del primer bloque de carga.",
+        "Repartir el pedido entre 2 o 3 fabricantes, incluyendo opciones en México.",
+        "Usar un solo modelo estándar para todas las unidades: así se puede comprar de inventario o en serie.",
+        "Energizar por etapas: comprometer primero las unidades de la primera etapa.",
     ],
     Category.mv_switchgear: [
-        "Reservar slot de producción con anticipo y congelar la ingeniería del lineup cuanto antes.",
-        "Aceptar configuraciones estándar del OEM (interruptores en vacío, relés de catálogo).",
-        "Dividir la orden por bloques de energización entre dos proveedores.",
+        "Apartar un turno de fabricación pagando un anticipo y cerrar el diseño eléctrico cuanto antes.",
+        "Aceptar las configuraciones estándar del fabricante en lugar de diseños a la medida.",
+        "Repartir el pedido por etapas entre dos proveedores.",
     ],
     Category.lv_switchgear: [
-        "Estandarizar switchboards de 4000 A con interruptores de catálogo para acceder a inventario.",
-        "Consultar distribuidores con inventario disponible para el primer bloque.",
-        "Firmar framework agreement por el volumen total con entregas escalonadas.",
+        "Usar tableros de modelo estándar para poder comprar de inventario.",
+        "Consultar distribuidores con equipos en inventario para la primera etapa.",
+        "Firmar un contrato marco por el volumen total con entregas escalonadas.",
     ],
     Category.generator: [
-        "Reservar capacidad de producción anual con anticipo (los hyperscalers ya lo hacen).",
-        "Rentar generación temporal como puente para la primera fase.",
-        "Abrir la especificación a 2–3 OEMs con motores de potencia equivalente.",
+        "Apartar producción del año con un anticipo (los grandes operadores de nube ya lo hacen).",
+        "Rentar generadores temporales para arrancar la primera etapa.",
+        "Abrir la compra a 2 o 3 fabricantes con equipos equivalentes.",
     ],
     Category.ups: [
-        "Emitir orden temprana de los bloques de la primera fase con opción sobre el resto.",
-        "Aceptar módulos y baterías Li-ion estándar del fabricante.",
-        "Dividir la orden entre dos fabricantes para reducir la dependencia de un solo backlog.",
+        "Hacer el pedido de la primera etapa ya, con opción de compra sobre el resto.",
+        "Aceptar los módulos y baterías estándar del fabricante.",
+        "Repartir el pedido entre dos fabricantes para no depender de la fila de pedidos de uno solo.",
     ],
     Category.cdu: [
-        "Reservar producción con anticipo: pocos fabricantes producen CDUs a escala.",
-        "Homologar al menos 2 modelos de CDU compatibles con los racks de GPU.",
-        "Escalonar entregas alineadas con el despliegue de racks por fases.",
+        "Apartar producción con un anticipo: pocos fabricantes producen estos equipos en volumen.",
+        "Aprobar al menos 2 modelos compatibles con los racks para tener alternativa.",
+        "Escalonar las entregas al ritmo en que se instalan los racks.",
     ],
     Category.chiller: [
-        "Emitir orden temprana de las unidades de gran tonelaje con anticipo.",
-        "Rentar enfriamiento temporal como puente para la primera fase.",
+        "Hacer el pedido de los equipos grandes con anticipación y un anticipo.",
+        "Rentar enfriamiento temporal para arrancar la primera etapa.",
         "Aceptar modelos estándar del catálogo del fabricante.",
     ],
     Category.busway: [
-        "Congelar el layout de racks pronto para liberar la fabricación a medida.",
+        "Definir pronto la distribución de los racks para que el fabricante pueda empezar.",
         "Asegurar el precio del cobre con un contrato marco.",
-        "Ordenar primero los tramos de la primera fase.",
+        "Pedir primero los tramos de la primera etapa.",
     ],
 }
 
 _RISK_PHRASE_ES = {
-    RiskLevel.critical: "la fecha límite de orden ya pasó: vas tarde y necesitas mitigación inmediata",
-    RiskLevel.high: "hay que emitir la orden en menos de 3 meses",
-    RiskLevel.medium: "hay que emitir la orden en los próximos 3 a 6 meses",
-    RiskLevel.low: "hay margen de más de 6 meses para ordenar, pero conviene asegurar slot",
+    RiskLevel.critical: "la fecha para hacer el pedido ya pasó: vas tarde y hay que actuar de inmediato",
+    RiskLevel.high: "hay que hacer el pedido en menos de 3 meses",
+    RiskLevel.medium: "hay que hacer el pedido en los próximos 3 a 6 meses",
+    RiskLevel.low: "hay más de 6 meses de margen para pedirlo, pero conviene apartar el turno de fabricación",
 }
 
 
 def template_explanation(cat: Category, risk: RiskLevel, order_by: date, lt: dict[str, Any]) -> str:
     return (
-        f"{lt['bottleneck']} Con un lead time de {lt['weeks_low']}–{lt['weeks_high']} semanas, "
+        f"{lt['bottleneck']} Hoy la entrega tarda entre {lt['weeks_low']} y {lt['weeks_high']} semanas, así que "
         f"{_RISK_PHRASE_ES[risk]} (pedir antes del {date_es(order_by)})."
     )
 
@@ -134,7 +134,7 @@ def _join_es(parts: list[str]) -> str:
 def template_summary(items: list[RiskItem], spec: ProjectSpec, today: date) -> str:
     target = month_year_es(spec.target_energization)
     if not items:
-        return f"Para energizar en {target} no se identificaron equipos de largo lead time en el BOM."
+        return f"Para energizar en {target} no se identificaron equipos con tiempos de entrega largos en la lista de equipos."
     ordered = sorted(items, key=lambda i: i.order_by)
     critical = [i for i in ordered if i.risk == RiskLevel.critical]
     high = [i for i in ordered if i.risk == RiskLevel.high]
@@ -145,31 +145,30 @@ def template_summary(items: list[RiskItem], spec: ProjectSpec, today: date) -> s
         if len(critical) > 3:
             shown.append(f"otras {len(critical) - 3} categorías")
         sentences.append(
-            f"Para energizar en {target}, ya vas tarde con {_join_es(shown)}: su fecha límite de orden "
+            f"Para energizar en {target}, ya vas tarde con {_join_es(shown)}: la fecha para hacer el pedido "
             f"(la primera, {date_es(first.order_by)}) ya pasó."
         )
         sentences.append(
-            "Ordena de inmediato reservando slots de producción con anticipo, y usa equipos "
-            "reacondicionados/renta y energización por fases como puente."
+            "Haz el pedido de inmediato apartando turnos de fabricación con un anticipo, y considera equipos "
+            "reacondicionados o rentados y energizar por etapas para no perder la fecha."
         )
         if high:
-            verb = "deben" if len(high) > 1 else "debe"
             sentences.append(
-                f"Además, {_join_es([CATEGORY_ES[i.category] for i in high])} {verb} ordenarse antes del "
+                f"Además, hay que pedir {_join_es([CATEGORY_ES[i.category] for i in high])} antes del "
                 f"{date_es(high[0].order_by)}."
             )
     elif high:
         sentences.append(
-            f"Para energizar en {target}, debes ordenar {_join_es([CATEGORY_ES[i.category] for i in high])} "
+            f"Para energizar en {target}, hay que pedir {_join_es([CATEGORY_ES[i.category] for i in high])} "
             f"antes del {date_es(high[0].order_by)}."
         )
-        sentences.append("Asegura slots de producción con anticipo en las próximas semanas.")
+        sentences.append("Aparta turnos de fabricación con un anticipo en las próximas semanas.")
     else:
         sentences.append(
-            f"Para energizar en {target}, debes ordenar {CATEGORY_ES[first.category]} antes del "
-            f"{date_es(first.order_by)}; hoy hay margen en todas las categorías."
+            f"Para energizar en {target}, hay que pedir {CATEGORY_ES[first.category]} antes del "
+            f"{date_es(first.order_by)}; hoy hay margen en todos los equipos."
         )
-        sentences.append("Aprovecha el margen para negociar framework agreements y asegurar slots.")
+        sentences.append("Aprovecha el margen para negociar contratos marco y apartar turnos de fabricación.")
     return " ".join(sentences[:3])
 
 

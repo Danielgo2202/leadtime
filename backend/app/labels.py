@@ -6,15 +6,15 @@ from datetime import date
 from app.schemas import Category
 
 CATEGORY_ES: dict[Category, str] = {
-    Category.large_power_transformer: "transformadores de potencia (subestación HV)",
-    Category.mv_transformer: "transformadores MV/LV (unit substation)",
-    Category.mv_switchgear: "switchgear de media tensión",
-    Category.lv_switchgear: "switchgear/switchboards de baja tensión",
-    Category.generator: "generadores diésel",
-    Category.ups: "UPS",
-    Category.cdu: "CDUs (coolant distribution units)",
-    Category.chiller: "chillers",
-    Category.busway: "busway",
+    Category.large_power_transformer: "transformadores principales de la subestación",
+    Category.mv_transformer: "transformadores de distribución",
+    Category.mv_switchgear: "tableros eléctricos de media tensión",
+    Category.lv_switchgear: "tableros eléctricos de baja tensión",
+    Category.generator: "generadores diésel de respaldo",
+    Category.ups: "UPS (respaldo de energía con baterías)",
+    Category.cdu: "unidades de distribución del líquido de enfriamiento (CDU)",
+    Category.chiller: "chillers (enfriadoras de agua)",
+    Category.busway: "ductos de barras hacia los racks (busway)",
 }
 
 CATEGORY_EN: dict[Category, str] = {

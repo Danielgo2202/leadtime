@@ -43,6 +43,12 @@ body {
   animation: fade-up 0.45s ease-out both;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up {
+    animation: none;
+  }
+}
+
 .hazard-stripes {
   background-image: repeating-linear-gradient(
     -45deg,
