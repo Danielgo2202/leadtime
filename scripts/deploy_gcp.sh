@@ -13,8 +13,19 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-SUFFIX="$(date +%s | tail -c 5)"
-PROJECT_ID="${1:-${GOOGLE_CLOUD_PROJECT:-leadtime-copilot-${SUFFIX}}}"
+# PROJECT_ID estable entre ejecuciones (idempotencia): argumento > GOOGLE_CLOUD_PROJECT > archivo
+# .gcp_project_id (gitignored) > nuevo id generado, que se guarda en ese archivo.
+ID_FILE="${REPO_ROOT}/.gcp_project_id"
+if [[ -n "${1:-}" ]]; then
+  PROJECT_ID="$1"
+elif [[ -n "${GOOGLE_CLOUD_PROJECT:-}" ]]; then
+  PROJECT_ID="${GOOGLE_CLOUD_PROJECT}"
+elif [[ -s "${ID_FILE}" ]]; then
+  PROJECT_ID="$(cat "${ID_FILE}")"
+else
+  PROJECT_ID="leadtime-copilot-$(date +%s | tail -c 7)"
+fi
+echo "${PROJECT_ID}" >"${ID_FILE}"
 BILLING_ACCOUNT="${BILLING_ACCOUNT:-01110F-49B9DB-7F808C}"
 REGION="${REGION:-us-central1}"
 REPO="${ARTIFACT_REPO:-leadtime-repo}"
@@ -67,6 +78,7 @@ if ! gcloud iam service-accounts describe "${SA_EMAIL}" --project="${PROJECT_ID}
   gcloud iam service-accounts create "${SA_NAME}" \
     --display-name="LeadTime Cloud Run Runner" \
     --project="${PROJECT_ID}"
+  sleep 15  # propagación de IAM
 fi
 
 gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
@@ -74,10 +86,19 @@ gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
   --role="roles/aiplatform.user" \
   --quiet >/dev/null
 
+# Permisos de la SA de build (Compute por defecto) para Cloud Build en proyectos nuevos
+PROJECT_NUMBER="$(gcloud projects describe "${PROJECT_ID}" --format='value(projectNumber)')"
+BUILD_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+for role in roles/cloudbuild.builds.builder roles/artifactregistry.writer roles/storage.objectViewer roles/logging.logWriter; do
+  gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+    --member="serviceAccount:${BUILD_SA}" --role="${role}" --quiet >/dev/null
+done
+
 # 5. Build y deploy de leadtime-api
 echo "==> Construyendo imagen ${API_IMAGE}..."
 TMP_API_CB="$(mktemp)"
-trap 'rm -f "${TMP_API_CB}"' EXIT
+TMP_WEB_CB="$(mktemp)"
+trap 'rm -f "${TMP_API_CB}" "${TMP_WEB_CB}"' EXIT
 cat >"${TMP_API_CB}" <<EOF
 steps:
   - name: "gcr.io/cloud-builders/docker"
@@ -97,7 +118,7 @@ gcloud run deploy leadtime-api \
   --service-account="${SA_EMAIL}" \
   --allow-unauthenticated \
   --port=8080 \
-  --set-env-vars="LEADTIME_PROVIDER=vertex,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},GOOGLE_CLOUD_LOCATION=${REGION},VERTEX_MODEL=${VERTEX_MODEL},LEADTIME_DOUBLE_VALIDATE=${DOUBLE_VALIDATE}" \
+  --update-env-vars="^|^LEADTIME_PROVIDER=vertex|GOOGLE_CLOUD_PROJECT=${PROJECT_ID}|GOOGLE_CLOUD_LOCATION=${REGION}|VERTEX_MODEL=${VERTEX_MODEL}|LEADTIME_DOUBLE_VALIDATE=${DOUBLE_VALIDATE}" \
   --project="${PROJECT_ID}"
 
 API_URL="$(gcloud run services describe leadtime-api --region="${REGION}" --project="${PROJECT_ID}" --format='value(status.url)')"
@@ -106,7 +127,6 @@ echo "==> leadtime-api URL: ${API_URL}"
 # 6. Build y deploy de leadtime-web (si existe frontend/Dockerfile)
 if [[ -f "${REPO_ROOT}/frontend/Dockerfile" ]]; then
   echo "==> Construyendo imagen ${WEB_IMAGE} con NEXT_PUBLIC_API_URL=${API_URL}..."
-  TMP_WEB_CB="$(mktemp)"
   cat >"${TMP_WEB_CB}" <<EOF
 steps:
   - name: "gcr.io/cloud-builders/docker"
@@ -116,7 +136,6 @@ EOF
   gcloud builds submit "${REPO_ROOT}" \
     --config="${TMP_WEB_CB}" \
     --project="${PROJECT_ID}"
-  rm -f "${TMP_WEB_CB}"
 
   echo "==> Desplegando leadtime-web en Cloud Run..."
   gcloud run deploy leadtime-web \
@@ -125,7 +144,6 @@ EOF
     --platform=managed \
     --allow-unauthenticated \
     --port=3000 \
-    --set-env-vars="NEXT_PUBLIC_API_URL=${API_URL}" \
     --project="${PROJECT_ID}"
 
   WEB_URL="$(gcloud run services describe leadtime-web --region="${REGION}" --project="${PROJECT_ID}" --format='value(status.url)')"
