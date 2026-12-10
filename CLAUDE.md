@@ -52,7 +52,7 @@ data/
 - Nada de secretos en el repo. `ANTHROPIC_API_KEY` vía `.env` (incluir `.env.example`).
 
 ## Comandos
-- (Usar el venv: `backend/.venv/Scripts/python`)
+- (Usar el venv: `backend/.venv/Scripts/python` en Windows, `backend/.venv/bin/python` en macOS/Linux)
 - Backend: `cd backend && .venv/Scripts/python -m uvicorn app.main:app --reload --port 8000`
 - CLI: `cd backend && .venv/Scripts/python cli.py --scenario hyperscale_texas`
 - Tests: `cd backend && .venv/Scripts/python -m pytest -q`
