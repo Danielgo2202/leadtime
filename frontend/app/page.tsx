@@ -324,7 +324,8 @@ export default function Home() {
 }
 
 function ModeBadge({ backend }: { backend: BackendState }) {
-  if (USE_MOCK)
+  // Con mock y health ya cargado se muestra el motor simulado con prefijo "MOCK · " (NEXT_PUBLIC_MOCK_ENGINE).
+  if (USE_MOCK && backend.kind !== "ok")
     return (
       <span
         className="inline-flex items-center gap-1.5 rounded border border-violet-500/40 bg-violet-500/10 px-2.5 py-0.5 text-violet-300"
@@ -356,7 +357,8 @@ function ModeBadge({ backend }: { backend: BackendState }) {
   const llm = h.llm_enabled;
   const isVertex = h.provider === "vertex";
   const hasDoubleValidate = h.double_validate !== "off" && h.double_validate !== false;
-  const label = !llm
+  const mockPrefix = USE_MOCK ? "MOCK · " : "";
+  const fullLabel = !llm
     ? "Modo Determinista"
     : isVertex
       ? hasDoubleValidate
@@ -365,6 +367,7 @@ function ModeBadge({ backend }: { backend: BackendState }) {
       : hasDoubleValidate && h.double_validate
         ? `LLM · ${h.provider}/${h.model} · Doble Validación`
         : `LLM · ${h.provider}/${h.model}`;
+  const label = mockPrefix + fullLabel;
 
   return (
     <span

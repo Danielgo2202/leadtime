@@ -10,7 +10,7 @@ export function ExecutiveSummary({ summary, items }: { summary: string; items: R
     worst === "critical"
       ? "border-red-500/50 from-red-500/[0.12]"
       : worst === "high"
-        ? "border-orange-500/50 from-orange-500/[0.10]"
+        ? "border-amber-500/50 from-amber-500/[0.10]"
         : "border-amber-400/40 from-amber-400/[0.08]";
   return (
     <div className={`animate-fade-up rounded-lg border bg-gradient-to-br to-transparent p-5 sm:p-6 ${accent}`}>

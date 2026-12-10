@@ -40,7 +40,11 @@ export const RISK_LABEL: Record<RiskLevel, string> = {
 
 export const RISK_ORDER: Record<RiskLevel, number> = { critical: 0, high: 1, medium: 2, low: 3 };
 
-/** Clases Tailwind por nivel de riesgo (semáforo). */
+/**
+ * Clases Tailwind por nivel de riesgo (semáforo), con los colores de docs/brand-guidelines.md:
+ * Crítico #ef4444 (red-500), Alto #f59e0b (amber-500), Medio #38bdf8 (sky-400), Bajo #22c55e (green-500).
+ * Siempre van junto a texto (RISK_LABEL), nunca solos.
+ */
 export const RISK_STYLE: Record<RiskLevel, { dot: string; badge: string; bar: string; text: string }> = {
   critical: {
     dot: "bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.8)]",
@@ -49,16 +53,16 @@ export const RISK_STYLE: Record<RiskLevel, { dot: string; badge: string; bar: st
     text: "text-red-400",
   },
   high: {
-    dot: "bg-orange-500 shadow-[0_0_10px_rgba(249,115,22,0.7)]",
-    badge: "bg-orange-500/15 text-orange-300 ring-orange-500/40",
-    bar: "bg-orange-500",
-    text: "text-orange-400",
+    dot: "bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.7)]",
+    badge: "bg-amber-500/15 text-amber-300 ring-amber-500/40",
+    bar: "bg-amber-500",
+    text: "text-amber-400",
   },
   medium: {
-    dot: "bg-yellow-400 shadow-[0_0_10px_rgba(250,204,21,0.6)]",
-    badge: "bg-yellow-400/15 text-yellow-200 ring-yellow-400/40",
-    bar: "bg-yellow-400",
-    text: "text-yellow-300",
+    dot: "bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.6)]",
+    badge: "bg-sky-400/15 text-sky-300 ring-sky-400/40",
+    bar: "bg-sky-400",
+    text: "text-sky-300",
   },
   low: {
     dot: "bg-green-500 shadow-[0_0_10px_rgba(34,197,94,0.6)]",
@@ -73,6 +77,11 @@ export const SUPPLIER_TYPE_LABEL: Record<SupplierType, string> = {
   refurbished: "Reacondicionado",
   rental: "Renta",
   distributor: "Distribuidor",
+};
+
+export const SUPPLIER_SOURCE_LABEL: Record<"seed" | "web", string> = {
+  seed: "Catálogo curado",
+  web: "Búsqueda web",
 };
 
 export const SUPPLIER_TYPE_STYLE: Record<SupplierType, string> = {

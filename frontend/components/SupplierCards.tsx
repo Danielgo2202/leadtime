@@ -1,4 +1,4 @@
-import { CATEGORY_LABEL, SUPPLIER_TYPE_LABEL, SUPPLIER_TYPE_STYLE } from "@/lib/labels";
+import { CATEGORY_LABEL, SUPPLIER_SOURCE_LABEL, SUPPLIER_TYPE_LABEL, SUPPLIER_TYPE_STYLE } from "@/lib/labels";
 import type { Category, SupplierShortlist } from "@/lib/types";
 import { Badge, Panel, Spinner } from "./ui";
 
@@ -73,7 +73,6 @@ export function SupplierCards({
                           </div>
                           <div className="font-mono text-[11px] text-zinc-400">
                             {s.hq_country}
-                            {s.source === "web" && " · web"}
                           </div>
                         </div>
                         <Badge className={SUPPLIER_TYPE_STYLE[s.supplier_type]}>
@@ -87,6 +86,16 @@ export function SupplierCards({
                           <span>{s.lead_time_signal}</span>
                         </p>
                       )}
+                      <div className="mt-2">
+                        <span
+                          className={`inline-flex items-center rounded px-1.5 py-px font-mono text-[11px] ring-1 ring-inset ${
+                            s.source === "web" ? "text-sky-300 ring-sky-400/40" : "text-zinc-300 ring-white/15"
+                          }`}
+                          title={s.source === "web" ? "Encontrado con búsqueda web: verificar con el proveedor" : "De data/seed_suppliers.json"}
+                        >
+                          {SUPPLIER_SOURCE_LABEL[s.source]}
+                        </span>
+                      </div>
                     </li>
                   );
                 })}

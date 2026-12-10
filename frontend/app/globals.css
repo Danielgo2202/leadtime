@@ -56,6 +56,25 @@ body {
   .animate-fade-up {
     animation: none;
   }
+  /* También pulse, spin y transiciones de los componentes. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Respaldo de foco visible (guía de marca §5) para controles sin anillo propio. */
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-amber-brand);
+  outline-offset: 2px;
+}
+
+/* Cifras que no "bailan" mientras llegan eventos SSE. */
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 .hazard-stripes {
