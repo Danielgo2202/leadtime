@@ -15,6 +15,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import re
 from datetime import date
 from contextlib import aclosing
@@ -39,6 +40,17 @@ SSE_PING_SECONDS = 15
 SSE_RETRY_MS = 3000
 DEMO_PACE_SCALE = 1.0  # factor sobre pacing.DEMO_DURATIONS (los tests lo reducen)
 
+DEFAULT_CORS_ORIGINS = ("http://localhost:3000", "http://127.0.0.1:3000")
+
+
+def _cors_origins() -> list[str]:
+    raw = (os.getenv("CORS_ORIGINS") or "").strip()
+    if not raw:
+        return list(DEFAULT_CORS_ORIGINS)
+    origins = [o.strip() for o in raw.split(",") if o.strip()]
+    return origins or list(DEFAULT_CORS_ORIGINS)
+
+
 app = FastAPI(
     title="LeadTime API",
     version="0.1.0",
@@ -46,6 +58,7 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
+    allow_origins=_cors_origins(),
     # localhost / 127.0.0.1 en cualquier puerto (el frontend puede correr en otro puerto).
     allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=False,
@@ -58,9 +71,10 @@ app.add_middleware(
 class Health(BaseModel):
     status: str
     llm_enabled: bool
-    provider: str            # anthropic | gemini | ollama | none
+    provider: str            # vertex | anthropic | gemini | ollama | none
     model: str
     web_search: bool
+    double_validate: str = "critical"
     mode: str                # "llm" | "deterministic"
     reason: str | None = None  # por qué no hay LLM (si llm_enabled=false)
     demo_pacing: bool        # ritmo de demo por defecto en el SSE (LEADTIME_DEMO_PACING)
@@ -218,6 +232,7 @@ async def health() -> Health:
         provider=info["provider"],
         model=info["model"],
         web_search=info["web_search"],
+        double_validate=info["double_validate"],
         mode="llm" if info["llm_enabled"] else "deterministic",
         reason=info["reason"],
         demo_pacing=pacing.demo_pacing_default(),

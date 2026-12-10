@@ -194,15 +194,17 @@ def _user_prompt(category: Category, spec: ProjectSpec, bom_item: BomItem | None
     return "\n\n".join(parts)
 
 
-async def _llm_shortlist(category, spec, bom_item, cands, web: bool) -> SupplierShortlist:
+async def _llm_shortlist(category, spec, bom_item, cands, web: bool) -> tuple[SupplierShortlist, bool]:
     kwargs: dict[str, Any] = {}
     if web:
         kwargs["tools"] = [{"type": WEB_SEARCH_TOOL_TYPE, "name": "web_search", "max_uses": 3}]
         kwargs["timeout"] = float(os.getenv("LEADTIME_WEB_TIMEOUT", "20"))
-    return await llm.call_json(
+    return await llm.call_json_verified(
         system=load_prompt("supplier_scout"),
         user=_user_prompt(category, spec, bom_item, cands, web),
         output_model=SupplierShortlist,
+        step_name=f"supplier_scout[{category.value}]",
+        critical=False,
         max_tokens=2500,
         **kwargs,
     )
@@ -223,7 +225,7 @@ async def run(
     reasons: list[str] = []
     for use_web in attempts:
         try:
-            proposed = await _llm_shortlist(category, spec, bom_item, cands, use_web)
+            proposed, verified = await _llm_shortlist(category, spec, bom_item, cands, use_web)
         except llm.LLMError as exc:
             reasons.append(f"{'web' if use_web else 'llm'}: {exc}")
             log.info("supplier_scout[%s] %s falló: %s", category.value, "web" if use_web else "llm", exc)
@@ -231,5 +233,5 @@ async def run(
                 break
             continue
         shortlist, notes = sanitize_shortlist(proposed, category, spec, bom_item, use_web)
-        return Outcome(shortlist, "llm", "; ".join(reasons + notes) or None)
+        return Outcome(shortlist, "llm", "; ".join(reasons + notes) or None, verified=verified)
     return Outcome(select_fallback(category, spec, bom_item), "fallback", "; ".join(reasons))

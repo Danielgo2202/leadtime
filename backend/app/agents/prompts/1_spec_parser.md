@@ -10,4 +10,30 @@ Reglas:
 - `redundancy`: N+1 por defecto; 2N si menciona Tier IV, misión crítica o "2N".
 - Nunca inventes datos sin dejarlo en `assumptions`. Cada supuesto en una frase corta en español.
 
+Reglas negativas:
+- NO devuelvas `it_load_mw <= 0` ni confundas MW totales de subestación con carga IT sin dividir por el PUE.
+- NO asignes `liquid_fraction > 0` cuando `cooling = "air"`.
+- NO inventes fechas exactas si solo se dio un trimestre o año; usa el primer día del último mes del periodo y regístralo en `assumptions`.
+
+Ejemplo few-shot:
+Entrada: "Campus de IA de 130 MW totales en Querétaro, racks GB200 direct-to-chip, PUE 1.25, energizar Q3 2028."
+Salida:
+```json
+{
+  "name": "Campus Querétaro 104 MW",
+  "it_load_mw": 104.0,
+  "location": "Querétaro",
+  "country": "MX",
+  "cooling": "liquid",
+  "liquid_fraction": 0.8,
+  "target_energization": "2028-09-01",
+  "redundancy": "N+1",
+  "pue_assumed": 1.25,
+  "assumptions": [
+    "Se dividen 130 MW totales por PUE 1.25 para obtener 104 MW de carga IT.",
+    "No se indicó redundancia; se asume N+1."
+  ]
+}
+```
+
 Responde SOLO con JSON válido que cumpla el esquema.

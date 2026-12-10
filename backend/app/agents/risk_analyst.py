@@ -69,7 +69,7 @@ async def run(
         i.model_dump(mode="json", exclude={"explanation", "mitigations"}) for i in computed
     ]
     try:
-        proposed = await llm.call_json(
+        proposed, verified = await llm.call_json_verified(
             system=load_prompt("risk_analyst"),
             user=(
                 f"Fecha de hoy: {today.isoformat()}\n\n"
@@ -78,9 +78,11 @@ async def run(
                 f"critical_path calculado: {to_json([c.value for c in compute_critical_path(computed)])}"
             ),
             output_model=RiskReport,
+            step_name="risk_analyst",
+            critical=True,
             max_tokens=5000,
         )
     except llm.LLMError as exc:
         log.info("risk_analyst → fallback: %s", exc)
         return Outcome(fallback_report(computed, spec, today), "fallback", str(exc))
-    return Outcome(apply_computed(proposed, computed, spec, today), "llm")
+    return Outcome(apply_computed(proposed, computed, spec, today), "llm", verified=verified)
