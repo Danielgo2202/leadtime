@@ -92,9 +92,9 @@ Input (texto o scenario_id)
 - **Hecho cuando:** `leadtime-api` y `leadtime-web` responden en Cloud Run usando Vertex AI sin errores CORS ni de permisos.
 
 ### F4 — Auditoría final y sincronización de memoria
-- [ ] F4.1 Correr la skill `leadtime-auditar` sobre todo el diff.
-- [ ] F4.2 Actualizar `CLAUDE.md` y `NOTES.md` con las nuevas variables de entorno y comandos de despliegue.
-- [ ] F4.3 Exportar decisiones nuevas a Engram (`engram sync --project leadtime`) verificando que no haya secretos ni datos personales en `.engram/`.
+- [x] F4.1 Correr la skill `leadtime-auditar` sobre todo el diff.
+- [x] F4.2 Actualizar `CLAUDE.md` y `NOTES.md` con las nuevas variables de entorno y comandos de despliegue.
+- [x] F4.3 Exportar decisiones nuevas a Engram (`engram sync --project leadtime`) verificando que no haya secretos ni datos personales en `.engram/`.
 
 ## 5. Verificación
 ```bash
