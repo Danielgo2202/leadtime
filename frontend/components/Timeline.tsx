@@ -1,6 +1,7 @@
-import { DAY_MS, formatDate, parseISODate, todayUTC, weeksBetween } from "@/lib/dates";
+import { DAY_MS, formatDate, parseISODate, weeksBetween } from "@/lib/dates";
 import { CATEGORY_SHORT, RISK_STYLE } from "@/lib/labels";
 import type { Category, RiskItem } from "@/lib/types";
+import { useToday } from "@/lib/useToday";
 import { Panel } from "./ui";
 
 /**
@@ -16,7 +17,9 @@ export function Timeline({
   target: string;
   criticalPath: Category[];
 }) {
-  const today = todayUTC();
+  const clientToday = useToday();
+  if (clientToday === null) return null;
+  const today = clientToday;
   const targetMs = parseISODate(target);
   const orderDates = items.map((i) => parseISODate(i.order_by));
   const rawStart = Math.min(today, ...orderDates);
@@ -49,32 +52,33 @@ export function Timeline({
 
   return (
     <Panel className="p-5">
-      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-zinc-400">
-        <Legend swatch="hazard-stripes" label="Retraso: fecha límite ya vencida" />
-        <Legend swatch="bg-amber-400/80" label="Ventana de fabricación + instalación" />
-        <Legend swatch="bg-zinc-600/60" label="Holgura antes de ordenar" />
-        <span className="ml-auto font-mono text-zinc-500">
-          {overdue}/{items.length} con fecha límite vencida
+      <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-zinc-300">
+        <Legend diamond swatch="" label="Último día para hacer el pedido" />
+        <Legend swatch="hazard-stripes" label="Tiempo perdido: el pedido ya va tarde" />
+        <Legend swatch="bg-amber-400/80" label="Fabricación, envío e instalación" />
+        <Legend swatch="bg-zinc-600/60" label="Tiempo que aún te queda para pedir" />
+        <span className={`ml-auto font-semibold ${overdue ? "text-red-400" : "text-green-400"}`}>
+          {overdue === 0 ? "Ningún pedido va tarde" : `${overdue} de ${items.length} pedidos ya van tarde`}
         </span>
       </div>
 
-      <div className="grid grid-cols-[170px_1fr] gap-x-4">
+      <div className="grid grid-cols-[200px_1fr] gap-x-4">
         {/* Eje superior */}
         <div />
-        <div className="relative h-11">
+        <div className="relative h-14">
           {ticks.map((t) => (
             <div key={t.ms} className="absolute bottom-0 -translate-x-1/2" style={{ left: `${pos(t.ms)}%` }}>
-              {t.label && <div className="mb-1 font-mono text-[11px] text-zinc-500">{t.label}</div>}
+              {t.label && <div className="mb-1 font-mono text-xs text-zinc-500">{t.label}</div>}
             </div>
           ))}
-          <Marker left={todayPos} label="Hoy" className="text-zinc-100" />
-          <Marker left={targetPos} label="Energización" className="text-amber-300" />
+          <Marker left={todayPos} label="Hoy" className="bg-zinc-100 text-zinc-950" />
+          <Marker left={targetPos} label="Arranque" className="bg-amber-400 text-zinc-950" />
         </div>
 
         {/* Filas */}
-        <div className="col-span-2 relative grid grid-cols-[170px_1fr] gap-x-4">
+        <div className="col-span-2 relative grid grid-cols-[200px_1fr] gap-x-4">
           {/* Líneas de fondo sobre el track (absoluto: no ocupa celda del grid) */}
-          <div className="pointer-events-none absolute inset-y-0 left-[186px] right-0">
+          <div className="pointer-events-none absolute inset-y-0 left-[216px] right-0">
             {ticks.map((t) => (
               <div
                 key={t.ms}
@@ -97,13 +101,13 @@ export function Timeline({
             const deltaW = weeksBetween(today, ob);
             return (
               <div key={r.category} className="contents">
-                <div className="flex h-11 items-center justify-end gap-2 text-right">
-                  {onCp && <span className="h-1.5 w-1.5 rounded-full bg-amber-400" title="Ruta crítica" />}
-                  <span className={`text-sm ${onCp ? "font-semibold text-zinc-100" : "text-zinc-300"}`}>
+                <div className="flex h-12 items-center justify-end gap-2 text-right">
+                  {onCp && <span className="h-1.5 w-1.5 rounded-full bg-amber-400" title="Equipo clave: si se retrasa, se retrasa todo el proyecto" />}
+                  <span className={`text-[15px] ${onCp ? "font-semibold text-zinc-50" : "text-zinc-300"}`}>
                     {CATEGORY_SHORT[r.category]}
                   </span>
                 </div>
-                <div className="relative h-11">
+                <div className="relative h-12">
                   {isLate ? (
                     <>
                       <div
@@ -134,12 +138,12 @@ export function Timeline({
                     />
                   </div>
                   <div
-                    className={`absolute top-0 whitespace-nowrap font-mono text-[10.5px] ${isLate ? "text-red-400" : "text-zinc-300"} ${
+                    className={`absolute top-0 whitespace-nowrap text-xs font-medium ${isLate ? "text-red-400" : "text-zinc-300"} ${
                       obPos > 75 ? "-translate-x-full pr-2" : "pl-2"
                     }`}
                     style={{ left: `${obPos}%` }}
                   >
-                    {formatDate(r.order_by)} · {isLate ? `${-deltaW} sem tarde` : `faltan ${deltaW} sem`}
+                    Pedir antes de {formatDate(r.order_by)} · {isLate ? `${-deltaW} sem tarde` : `quedan ${deltaW} sem`}
                   </div>
                 </div>
               </div>
@@ -154,17 +158,21 @@ export function Timeline({
 function Marker({ left, label, className }: { left: number; label: string; className: string }) {
   return (
     <div className="absolute bottom-0 -translate-x-1/2" style={{ left: `${left}%` }}>
-      <div className={`mb-[18px] whitespace-nowrap rounded bg-zinc-950/90 px-1.5 text-[10px] font-bold uppercase tracking-wider ${className}`}>
+      <div className={`mb-[22px] whitespace-nowrap rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wider ${className}`}>
         {label}
       </div>
     </div>
   );
 }
 
-function Legend({ swatch, label }: { swatch: string; label: string }) {
+function Legend({ swatch, label, diamond }: { swatch: string; label: string; diamond?: boolean }) {
   return (
     <span className="flex items-center gap-2">
-      <span className={`h-2.5 w-6 rounded-sm ${swatch}`} />
+      {diamond ? (
+        <span className="mx-1 inline-block h-3 w-3 rotate-45 border-2 border-zinc-950 bg-amber-400 ring-1 ring-amber-400" />
+      ) : (
+        <span className={`inline-block h-3 w-6 rounded-sm ${swatch}`} />
+      )}
       {label}
     </span>
   );

@@ -30,7 +30,7 @@ def test_scenario_colo_virginia():
     assert spec.location == "Ashburn, Virginia"
     assert spec.cooling == CoolingType.air
     assert spec.liquid_fraction == 0.0
-    assert spec.target_energization == date(2028, 6, 1)
+    assert spec.target_energization == date(2029, 6, 1)
     assert spec.redundancy == "N+1"
 
 
@@ -41,7 +41,7 @@ def test_scenario_edge_mexico():
     assert spec.country == "MX"
     assert spec.cooling == CoolingType.hybrid
     assert spec.liquid_fraction == 0.5
-    assert spec.target_energization == date(2028, 3, 1)
+    assert spec.target_energization == date(2029, 9, 1)
     assert spec.redundancy == "2N"
     assert any("carga IT" in a for a in spec.assumptions)
 

@@ -48,7 +48,7 @@ def test_scenarios(client):
     data = r.json()
     assert {sc["id"] for sc in data} == SCENARIO_IDS
     for sc in data:
-        assert set(sc) == {"id", "label", "text"}
+        assert set(sc) == {"id", "label", "text", "form"}
         assert sc["label"] and sc["text"]
 
 
