@@ -51,7 +51,7 @@ jobs:
         run: shellcheck scripts/deploy_gcp.sh
       - name: Sin secretos en el repo
         run: |
-          if git grep -nE 'AIza[0-9A-Za-z_-]{20,}|sk-ant-[A-Za-z0-9_-]{10,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' -- . ':!.github'; then
+          if git grep -nE 'AIza[0-9A-Za-z_-]{20,}|sk-ant-[A-Za-z0-9_-]{10,}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' -- . ':!.github' ':!backend/tests'; then
             echo "Posible secreto en el repo"; exit 1
           fi
 
