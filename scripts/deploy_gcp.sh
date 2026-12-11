@@ -153,7 +153,7 @@ EOF
   gcloud run services update leadtime-api \
     --region="${REGION}" \
     --project="${PROJECT_ID}" \
-    --update-env-vars="^|^CORS_ORIGINS=${WEB_URL},http://localhost:3000,http://127.0.0.1:3000"
+    --update-env-vars="^|^CORS_ORIGINS=${WEB_URL},https://leadtime-web-${PROJECT_NUMBER}.${REGION}.run.app,http://localhost:3000,http://127.0.0.1:3000"
   echo "==> leadtime-web URL: ${WEB_URL}"
 else
   echo "==> AVISO: frontend/Dockerfile no encontrado todavía; se omite leadtime-web."
