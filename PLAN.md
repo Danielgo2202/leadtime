@@ -88,7 +88,7 @@ Input (texto o scenario_id)
   - Habilita `run.googleapis.com`, `cloudbuild.googleapis.com`, `artifactregistry.googleapis.com`, `aiplatform.googleapis.com`.
   - Crea repo en Artifact Registry y Service Account `leadtime-runner` con `roles/aiplatform.user`.
   - Despliega `leadtime-api` y `leadtime-web` en Cloud Run (`us-central1`) y enlaza `NEXT_PUBLIC_API_URL` y `CORS_ORIGINS`.
-- [ ] F3.4 🔒 Ejecutar `scripts/deploy_gcp.sh` y verificar en la URL pública de Cloud Run `/api/health` + flujo SSE completo.
+- [x] F3.4 🔒 Ejecutar `scripts/deploy_gcp.sh` y verificar en la URL pública de Cloud Run `/api/health` + flujo SSE completo.
 - **Hecho cuando:** `leadtime-api` y `leadtime-web` responden en Cloud Run usando Vertex AI sin errores CORS ni de permisos.
 
 ### F4 — Auditoría final y sincronización de memoria
