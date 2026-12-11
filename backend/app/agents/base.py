@@ -12,6 +12,7 @@ from pydantic import BaseModel
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 
 PROMPT_FILES = {
+    "critic_validator": "0_critic_validator.md",
     "spec_parser": "1_spec_parser.md",
     "bom_builder": "2_bom_builder.md",
     "supplier_scout": "3_supplier_scout.md",
@@ -35,6 +36,7 @@ class Outcome(Generic[T]):
     value: T
     source: str = "llm"            # "llm" | "fallback"
     note: str | None = None        # motivo del fallback o ajustes aplicados
+    verified: bool = False         # True si pasó por doble validación IA
 
     @property
     def fallback(self) -> bool:

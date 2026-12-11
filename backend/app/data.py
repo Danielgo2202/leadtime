@@ -13,7 +13,12 @@ REPO_ROOT = BACKEND_DIR.parent
 
 def data_dir() -> Path:
     override = os.getenv("LEADTIME_DATA_DIR")
-    return Path(override) if override else REPO_ROOT / "data"
+    if override:
+        return Path(override)
+    for candidate in (REPO_ROOT / "data", BACKEND_DIR / "data"):
+        if candidate.is_dir():
+            return candidate
+    return REPO_ROOT / "data"
 
 
 def _read_json(name: str) -> Any:

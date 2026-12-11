@@ -63,27 +63,27 @@ Input (texto o scenario_id)
 - **Hecho cuando:** todas las skills están en `.agents/skills/` y `.claude/skills/`, `docs/brand-guidelines.md`, `docs/SKILLS.md` y `docs/TEAM_WORKFLOW.md` existen sin enlaces rotos.
 
 ### F1 — Backend: Vertex AI, Prompt Fine-Tuning y Doble Validación *(Persona A · `../leadtime-backend`)*
-- [ ] F1.1 Agregar `google-genai` a `backend/requirements.txt` e instalar en `backend/.venv`.
-- [ ] F1.2 Implementar proveedor `vertex` en `backend/app/llm.py` (`GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `VERTEX_MODEL`, autodetección cuando hay proyecto + ADC) y soporte de `CORS_ORIGINS` configurable en `backend/app/main.py`.
-- [ ] F1.3 Enriquecer `backend/app/agents/prompts/1_spec_parser.md`..`5_rfq_writer.md` con ejemplos *few-shot* y crear `0_critic_validator.md`.
-- [ ] F1.4 Implementar `call_json_verified` y `LEADTIME_DOUBLE_VALIDATE=critical|all|off` en `llm.py` / agentes críticos (`spec_parser`, `risk_analyst`, `rfq_writer`), manteniendo los guardrails numéricos en `bom_rules.py` y `risk_rules.py`.
-- [ ] F1.5 Actualizar `/api/health` y mensajes `StreamEvent` para reportar `provider: "vertex"` y `double_validate`.
-- [ ] F1.6 Añadir tests en `backend/tests/test_vertex_double_validation.py` (fakes de Vertex AI, doble validación, reintento Pydantic y fallback determinista).
+- [x] F1.1 Agregar `google-genai` a `backend/requirements.txt` e instalar en `backend/.venv`.
+- [x] F1.2 Implementar proveedor `vertex` en `backend/app/llm.py` (`GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `VERTEX_MODEL`, autodetección cuando hay proyecto + ADC) y soporte de `CORS_ORIGINS` configurable en `backend/app/main.py`.
+- [x] F1.3 Enriquecer `backend/app/agents/prompts/1_spec_parser.md`..`5_rfq_writer.md` con ejemplos *few-shot* y crear `0_critic_validator.md`.
+- [x] F1.4 Implementar `call_json_verified` y `LEADTIME_DOUBLE_VALIDATE=critical|all|off` en `llm.py` / agentes críticos (`spec_parser`, `risk_analyst`, `rfq_writer`), manteniendo los guardrails numéricos en `bom_rules.py` y `risk_rules.py`.
+- [x] F1.5 Actualizar `/api/health` y mensajes `StreamEvent` para reportar `provider: "vertex"` y `double_validate`.
+- [x] F1.6 Añadir tests en `backend/tests/test_vertex_double_validation.py` (fakes de Vertex AI, doble validación, reintento Pydantic y fallback determinista).
 - **Hecho cuando:** `cd backend && .venv/Scripts/python -m pytest -q` pasa al 100% y una ejecución local con ADC + Vertex AI real completa `hyperscale_texas`.
 
 ### F2 — Frontend: Rediseño UI/UX *(Persona B · `../leadtime-frontend`)*
-- [ ] F2.1 Ejecutar auditoría visual/UX sobre `frontend/` usando las skills `ui-ux-pro-max` e `impeccable`.
-- [ ] F2.2 Refinar `frontend/app/globals.css`, `frontend/app/page.tsx` y componentes (`InputPanel`, `ProgressPanel`, `ExecutiveSummary`, `SpecSummary`, `Timeline`, `RiskTable`, `BomTable`, `SupplierCards`, `RfqList`):
+- [x] F2.1 Ejecutar auditoría visual/UX sobre `frontend/` usando las skills `ui-ux-pro-max` e `impeccable`.
+- [x] F2.2 Refinar `frontend/app/globals.css`, `frontend/app/page.tsx` y componentes (`InputPanel`, `ProgressPanel`, `ExecutiveSummary`, `SpecSummary`, `Timeline`, `RiskTable`, `BomTable`, `SupplierCards`, `RfqList`):
   - Header de estado del motor (`Vertex AI · Doble Validación` vs `Determinista`).
   - Stepper de progreso en vivo con visibilidad de pasos paralelos y validación doble.
   - Filtros por nivel de riesgo en `RiskTable` / `Timeline`, badges claros en `SupplierCards`, copia y exportación Markdown/JSON en `RfqList`.
-- [ ] F2.3 Configurar `output: "standalone"` en `frontend/next.config.ts` para empaquetado Docker.
+- [x] F2.3 Configurar `output: "standalone"` en `frontend/next.config.ts` para empaquetado Docker.
 - **Hecho cuando:** `cd frontend && npm run lint && npm run build` pasan sin errores y la UI se verifica end-to-end contra el backend.
 
 ### F3 — Contenedores y Despliegue en GCP (`gcloud` CLI) *(Persona A · `../leadtime-backend`)*
-- [ ] F3.1 Crear `backend/Dockerfile` y `backend/.dockerignore` (incluyendo `data/` y exponiendo `${PORT:-8080}`).
-- [ ] F3.2 Crear `frontend/Dockerfile` y `frontend/.dockerignore` (build multi-stage `standalone` con `ARG NEXT_PUBLIC_API_URL`).
-- [ ] F3.3 Crear `scripts/deploy_gcp.sh` idempotente (`set -euo pipefail`) que:
+- [x] F3.1 Crear `backend/Dockerfile` y `backend/.dockerignore` (incluyendo `data/` y exponiendo `${PORT:-8080}`).
+- [x] F3.2 Crear `frontend/Dockerfile` y `frontend/.dockerignore` (build multi-stage `standalone` con `ARG NEXT_PUBLIC_API_URL`).
+- [x] F3.3 Crear `scripts/deploy_gcp.sh` idempotente (`set -euo pipefail`) que:
   - Crea el proyecto nuevo y vincula facturación `01110F-49B9DB-7F808C`.
   - Habilita `run.googleapis.com`, `cloudbuild.googleapis.com`, `artifactregistry.googleapis.com`, `aiplatform.googleapis.com`.
   - Crea repo en Artifact Registry y Service Account `leadtime-runner` con `roles/aiplatform.user`.
@@ -92,9 +92,9 @@ Input (texto o scenario_id)
 - **Hecho cuando:** `leadtime-api` y `leadtime-web` responden en Cloud Run usando Vertex AI sin errores CORS ni de permisos.
 
 ### F4 — Auditoría final y sincronización de memoria
-- [ ] F4.1 Correr la skill `leadtime-auditar` sobre todo el diff.
-- [ ] F4.2 Actualizar `CLAUDE.md` y `NOTES.md` con las nuevas variables de entorno y comandos de despliegue.
-- [ ] F4.3 Exportar decisiones nuevas a Engram (`engram sync --project leadtime`) verificando que no haya secretos ni datos personales en `.engram/`.
+- [x] F4.1 Correr la skill `leadtime-auditar` sobre todo el diff.
+- [x] F4.2 Actualizar `CLAUDE.md` y `NOTES.md` con las nuevas variables de entorno y comandos de despliegue.
+- [x] F4.3 Exportar decisiones nuevas a Engram (`engram sync --project leadtime`) verificando que no haya secretos ni datos personales en `.engram/`.
 
 ## 5. Verificación
 ```bash

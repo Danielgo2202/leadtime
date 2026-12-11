@@ -28,3 +28,6 @@ npx skills add mattpocock/skills --skill tdd code-review grill-me to-spec writin
 npx skills add Leonxlnx/taste-skill -a claude-code -a codex -y
 npx skills add emilkowalski/skills -a claude-code -a codex -y
 ```
+
+## Nota: copias reales, no enlaces
+`.claude/skills/<skill>/` contiene copias completas de `.agents/skills/<skill>/` (no symlinks), para que funcionen al clonar el repo en cualquier sistema. Al editar una skill, actualiza ambas ubicaciones (`rsync -a --delete .agents/skills/ .claude/skills/`).

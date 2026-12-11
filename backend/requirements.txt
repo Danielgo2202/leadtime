@@ -2,6 +2,7 @@ fastapi
 uvicorn[standard]
 pydantic>=2
 anthropic
+google-genai
 python-dotenv
 sse-starlette
 pytest

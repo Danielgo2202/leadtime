@@ -336,13 +336,15 @@ async def run(
     source_text = resolve_input(text, scenario_id)
     if use_llm:
         try:
-            spec = await llm.call_json(
+            spec, verified = await llm.call_json_verified(
                 system=load_prompt("spec_parser"),
                 user=f"Fecha de hoy: {today.isoformat()}\n\nDescripción del proyecto:\n{source_text}",
                 output_model=ProjectSpec,
+                step_name="spec_parser",
+                critical=True,
                 max_tokens=1500,
             )
-            return Outcome(spec, "llm")
+            return Outcome(spec, "llm", verified=verified)
         except llm.LLMError as exc:
             log.info("spec_parser → fallback: %s", exc)
             reason = str(exc)

@@ -1,5 +1,5 @@
 import { DAY_MS, formatDate, parseISODate, weeksBetween } from "@/lib/dates";
-import { CATEGORY_SHORT, RISK_STYLE } from "@/lib/labels";
+import { CATEGORY_SHORT, RISK_LABEL, RISK_STYLE } from "@/lib/labels";
 import type { Category, RiskItem } from "@/lib/types";
 import { useToday } from "@/lib/useToday";
 import { Panel } from "./ui";
@@ -10,10 +10,14 @@ import { Panel } from "./ui";
  */
 export function Timeline({
   items,
+  scaleItems = items,
   target,
   criticalPath,
 }: {
+  /** Equipos visibles (ya filtrados por nivel del semáforo). */
   items: RiskItem[];
+  /** Equipos que fijan la escala del eje: todos, para que filtrar no la mueva. */
+  scaleItems?: RiskItem[];
   target: string;
   criticalPath: Category[];
 }) {
@@ -21,7 +25,7 @@ export function Timeline({
   if (clientToday === null) return null;
   const today = clientToday;
   const targetMs = parseISODate(target);
-  const orderDates = items.map((i) => parseISODate(i.order_by));
+  const orderDates = scaleItems.map((i) => parseISODate(i.order_by));
   const rawStart = Math.min(today, ...orderDates);
   const rawEnd = Math.max(targetMs, today);
   const pad = Math.max((rawEnd - rawStart) * 0.04, 30 * DAY_MS);
@@ -62,7 +66,8 @@ export function Timeline({
         </span>
       </div>
 
-      <div className="grid grid-cols-[200px_1fr] gap-x-4">
+      <div className="overflow-x-auto">
+      <div className="grid min-w-[680px] grid-cols-[200px_1fr] gap-x-4">
         {/* Eje superior */}
         <div />
         <div className="relative h-14">
@@ -93,6 +98,9 @@ export function Timeline({
             />
           </div>
 
+          {sorted.length === 0 && (
+            <div className="col-span-2 py-8 text-center text-zinc-400">Ningún equipo con los niveles seleccionados.</div>
+          )}
           {sorted.map((r) => {
             const ob = parseISODate(r.order_by);
             const isLate = ob < today;
@@ -132,7 +140,13 @@ export function Timeline({
                     </>
                   )}
                   {/* Marcador "pedir antes de" */}
-                  <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: `${obPos}%` }}>
+                  <div
+                    className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
+                    style={{ left: `${obPos}%` }}
+                    role="img"
+                    aria-label={`${RISK_LABEL[r.risk]}: pedir antes de ${formatDate(r.order_by)}`}
+                    title={RISK_LABEL[r.risk]}
+                  >
                     <div
                       className={`h-3.5 w-3.5 rotate-45 border-2 border-zinc-950 ${RISK_STYLE[r.risk].bar} ${isLate ? "shadow-[0_0_10px_rgba(239,68,68,0.9)]" : ""}`}
                     />
@@ -150,6 +164,7 @@ export function Timeline({
             );
           })}
         </div>
+      </div>
       </div>
     </Panel>
   );

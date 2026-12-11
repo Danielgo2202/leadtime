@@ -11,7 +11,7 @@ En < 5 minutos LeadTime devuelve:
 Esto es un MVP de 1 día para demo. Prioridad: que el flujo end-to-end funcione y se vea bien. No hay login, pagos, ni envío real de correos.
 
 ## Stack
-- Backend: Python 3.11+, FastAPI, Pydantic v2. LLM configurable con `LEADTIME_PROVIDER` (`anthropic|gemini|ollama|none`; autodetecta por API key; sin proveedor = modo determinista). Anthropic: `LEADTIME_MODEL`; Gemini (plan gratuito, default `gemini-3.5-flash-lite`): `GEMINI_MODEL`; Ollama: `OLLAMA_MODEL`. El usuario no tiene key de Anthropic: el modo determinista es la base del demo.
+- Backend: Python 3.11+, FastAPI, Pydantic v2. LLM configurable con `LEADTIME_PROVIDER` (`vertex|anthropic|gemini|ollama|none`; autodetecta: vertex si hay `GOOGLE_CLOUD_PROJECT` + ADC/Cloud Run, luego API keys; sin proveedor = modo determinista). Anthropic: `LEADTIME_MODEL`; Gemini (plan gratuito, default `gemini-3.5-flash-lite`): `GEMINI_MODEL`; Ollama: `OLLAMA_MODEL`; Vertex AI: `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` (default `global`; los modelos 3.x no existen en regiones), `VERTEX_MODEL` (auth por ADC, sin keys). Doble validación IA con `LEADTIME_DOUBLE_VALIDATE=critical|all|off` (default `critical`: `spec_parser`, `risk_analyst`, `rfq_writer`; el crítico es `prompts/0_critic_validator.md`). `CORS_ORIGINS` (lista separada por comas) configura CORS en `main.py`. El usuario no tiene key de Anthropic: el modo determinista es la base del demo.
 - Frontend: Next.js (App Router) + Tailwind. Si el tiempo aprieta, fallback a Streamlit en `frontend_streamlit/`.
 - Streaming de progreso: Server-Sent Events (SSE) desde `/api/analyze/stream`.
 - Sin base de datos: todo en memoria + archivos en `data/`.
@@ -52,11 +52,14 @@ data/
 - Nada de secretos en el repo. `ANTHROPIC_API_KEY` vía `.env` (incluir `.env.example`).
 
 ## Comandos
-- (Usar el venv: `backend/.venv/Scripts/python`)
+- (Usar el venv: `backend/.venv/Scripts/python` en Windows, `backend/.venv/bin/python` en macOS/Linux)
 - Backend: `cd backend && .venv/Scripts/python -m uvicorn app.main:app --reload --port 8000`
 - CLI: `cd backend && .venv/Scripts/python cli.py --scenario hyperscale_texas`
 - Tests: `cd backend && .venv/Scripts/python -m pytest -q`
 - Frontend: `cd frontend && npm run dev`
+- Vertex local: `gcloud auth application-default login` y `GOOGLE_CLOUD_PROJECT=<id> LEADTIME_PROVIDER=vertex` antes de arrancar el backend.
+- Docker: `docker build -f backend/Dockerfile -t leadtime-api .` (desde la raíz del repo; puerto `${PORT:-8080}`).
+- Despliegue GCP (Cloud Run, idempotente): `./scripts/deploy_gcp.sh [PROJECT_ID]` (vars: `BILLING_ACCOUNT`, `REGION`, `VERTEX_MODEL`, `DOUBLE_VALIDATE`). Despliega `leadtime-api` y `leadtime-web` (esta última solo si existe `frontend/Dockerfile`). Alternativa declarativa: `infra/terraform/`.
 
 ## Definición de "listo" para el demo
 - [ ] Los 3 escenarios de `demo_scenarios.json` corren end-to-end en < 90 s sin web search.

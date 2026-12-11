@@ -26,10 +26,11 @@ import sys
 import time
 import weakref
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, TypeVar
 
 from dotenv import load_dotenv
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from app.data import BACKEND_DIR, REPO_ROOT
 
@@ -42,8 +43,10 @@ log = logging.getLogger("leadtime.llm")
 
 T = TypeVar("T", bound=BaseModel)
 
-PROVIDERS = ("anthropic", "gemini", "ollama", "none")
+PROVIDERS = ("vertex", "anthropic", "gemini", "ollama", "none")
 DEFAULT_MODEL = "claude-sonnet-5-5"            # anthropic (LEADTIME_MODEL)
+DEFAULT_VERTEX_MODEL = "gemini-3.5-flash-lite"   # VERTEX_MODEL (2.5 está retirado)
+DEFAULT_VERTEX_LOCATION = "global"             # GOOGLE_CLOUD_LOCATION (3.x solo en global)
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"  # GEMINI_MODEL. Plan gratuito: flash-lite 15 req/min;
 #   gemini-3.5-flash solo 20 req/DÍA (no alcanza para un análisis de ~21 llamadas).
 DEFAULT_OLLAMA_MODEL = "qwen2.5-coder:3b"      # OLLAMA_MODEL
@@ -51,11 +54,14 @@ DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/open
 DEFAULT_OLLAMA_BASE_URL = "http://localhost:11434/v1"
 DEFAULT_GEMINI_REASONING_EFFORT = "none"       # sin "thinking": más rápido y no se come max_tokens
 
+DOUBLE_VALIDATE_MODES = ("off", "critical", "all")
+DEFAULT_DOUBLE_VALIDATE = "critical"
+
 DEFAULT_TIMEOUT_S = 60.0
-PROVIDER_TIMEOUT_S = {"anthropic": 60.0, "gemini": 60.0, "ollama": 180.0}
+PROVIDER_TIMEOUT_S = {"vertex": 60.0, "anthropic": 60.0, "gemini": 60.0, "ollama": 180.0}
 DEFAULT_MAX_CONCURRENCY = 10
 # Planes gratuitos = límites por minuto: poca concurrencia por defecto.
-PROVIDER_MAX_CONCURRENCY = {"anthropic": 10, "gemini": 3, "ollama": 1}
+PROVIDER_MAX_CONCURRENCY = {"vertex": 10, "anthropic": 10, "gemini": 3, "ollama": 1}
 # 429/5xx: un único reintento corto; después la llamada falla y el agente usa su fallback.
 RATE_LIMIT_BACKOFF_S = 2.0
 RATE_LIMIT_BACKOFF_MAX_S = 5.0
@@ -154,7 +160,53 @@ def gemini_api_key() -> str | None:
     return _clean_key(os.getenv("GEMINI_API_KEY"))
 
 
+def vertex_project() -> str | None:
+    project = (os.getenv("GOOGLE_CLOUD_PROJECT") or "").strip()
+    return project or None
+
+
+def vertex_location() -> str:
+    return (os.getenv("GOOGLE_CLOUD_LOCATION") or "").strip() or DEFAULT_VERTEX_LOCATION
+
+
+def _has_vertex_credentials() -> bool:
+    """True si corre en Cloud Run, tiene GOOGLE_APPLICATION_CREDENTIALS o ADC disponible."""
+    if os.getenv("K_SERVICE"):
+        return True
+    cred_path = (os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or "").strip()
+    if cred_path:
+        return os.path.isfile(cred_path)
+    try:
+        import google.auth
+
+        creds, _ = google.auth.default()
+        return creds is not None
+    except Exception:
+        return False
+
+
 _warned_provider: set[str] = set()
+_warned_double_validate: set[str] = set()
+
+
+def get_double_validate_mode() -> str:
+    raw = (os.getenv("LEADTIME_DOUBLE_VALIDATE") or DEFAULT_DOUBLE_VALIDATE).strip().lower()
+    if raw in DOUBLE_VALIDATE_MODES:
+        return raw
+    if raw not in _warned_double_validate:
+        _warned_double_validate.add(raw)
+        log.warning("LEADTIME_DOUBLE_VALIDATE=%r no válido (usa %s); se usa %s",
+                    raw, "|".join(DOUBLE_VALIDATE_MODES), DEFAULT_DOUBLE_VALIDATE)
+    return DEFAULT_DOUBLE_VALIDATE
+
+
+def should_double_validate(*, critical: bool = False) -> bool:
+    mode = get_double_validate_mode()
+    if mode == "off":
+        return False
+    if mode == "all":
+        return True
+    return critical
 
 
 def get_provider() -> str:
@@ -165,6 +217,8 @@ def get_provider() -> str:
     if raw and raw != "auto" and raw not in _warned_provider:
         _warned_provider.add(raw)
         log.warning("LEADTIME_PROVIDER=%r no válido (usa %s); se autodetecta", raw, "|".join(PROVIDERS))
+    if vertex_project() and _has_vertex_credentials():
+        return "vertex"
     if api_key():
         return "anthropic"
     if gemini_api_key():
@@ -179,7 +233,12 @@ def _unavailable_reason(provider: str) -> str | None:
     if provider == "none":
         if (os.getenv("LEADTIME_PROVIDER") or "").strip().lower() == "none":
             return "LEADTIME_PROVIDER=none: modo determinista"
-        return "sin ANTHROPIC_API_KEY ni GEMINI_API_KEY (y LEADTIME_PROVIDER no es ollama): modo determinista"
+        return "sin GOOGLE_CLOUD_PROJECT, ANTHROPIC_API_KEY ni GEMINI_API_KEY (y LEADTIME_PROVIDER no es ollama): modo determinista"
+    if provider == "vertex":
+        if vertex_project() is None:
+            return "GOOGLE_CLOUD_PROJECT no configurado"
+        if not _has_vertex_credentials():
+            return "sin credenciales ADC para Vertex AI"
     if provider == "anthropic" and api_key() is None:
         return "ANTHROPIC_API_KEY no configurada"
     if provider == "gemini" and gemini_api_key() is None:
@@ -193,6 +252,8 @@ def llm_available() -> bool:
 
 def get_model(provider: str | None = None) -> str:
     provider = provider or get_provider()
+    if provider == "vertex":
+        return os.getenv("VERTEX_MODEL") or DEFAULT_VERTEX_MODEL
     if provider == "gemini":
         return os.getenv("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL
     if provider == "ollama":
@@ -231,6 +292,7 @@ def describe() -> dict[str, Any]:
         "model": get_model(provider),
         "llm_enabled": llm_available(),
         "web_search": web_search_enabled(),
+        "double_validate": get_double_validate_mode(),
         "reason": _unavailable_reason(provider),
     }
 
@@ -477,8 +539,76 @@ class OpenAICompatClient:
         return _TextResponse(content=[_TextBlock(text=text)])
 
 
+class VertexGenAIClient:
+    """Cliente Vertex AI vía `google-genai` con la interfaz `messages.create` de Anthropic."""
+
+    def __init__(self, project: str, location: str, *, genai_client: Any | None = None):
+        self.provider = "vertex"
+        self.project = project
+        self.location = location
+        if genai_client is None:
+            from google import genai
+
+            genai_client = genai.Client(vertexai=True, project=project, location=location)
+        self._client = genai_client
+        self.messages = self
+
+    async def create(
+        self,
+        *,
+        model: str,
+        max_tokens: int,
+        system: str,
+        messages: list[dict[str, Any]],
+        timeout: float | None = None,
+        tools: list[dict[str, Any]] | None = None,
+        **_: Any,
+    ) -> _TextResponse:
+        from google.genai import errors as genai_errors, types
+
+        if tools:
+            log.debug("vertex: se ignoran tools (%d); solo Anthropic soporta web_search", len(tools))
+
+        contents = [
+            types.Content(
+                role="model" if m.get("role") == "assistant" else "user",
+                parts=[types.Part.from_text(text=str(m.get("content") or ""))],
+            )
+            for m in messages
+        ]
+        config = types.GenerateContentConfig(
+            system_instruction=system,
+            max_output_tokens=max_tokens,
+            response_mime_type="application/json",
+        )
+        for attempt in range(2):
+            try:
+                resp = await self._client.aio.models.generate_content(
+                    model=model, contents=contents, config=config,
+                )
+                return _TextResponse(content=[_TextBlock(text=(getattr(resp, "text", None) or ""))])
+            except genai_errors.APIError as exc:
+                status = getattr(exc, "code", None)
+                if status in RETRYABLE_STATUS and attempt == 0:
+                    await asyncio.sleep(min(_rate_limit_backoff(), RATE_LIMIT_BACKOFF_MAX_S))
+                    continue
+                raise ProviderHTTPError(
+                    "vertex", str(exc), status=status, fatal=status in FATAL_STATUS,
+                ) from exc
+            except Exception as exc:
+                msg = str(exc)
+                fatal = "DefaultCredentialsError" in type(exc).__name__ or "credentials" in msg.lower()
+                raise ProviderHTTPError("vertex", msg, fatal=fatal) from exc
+        raise ProviderHTTPError("vertex", "reintentos agotados")
+
+
 def make_client(provider: str, *, transport: Any | None = None) -> Any:
     """Crea el cliente del proveedor (sin cachear). `transport` es para tests (MockTransport)."""
+    if provider == "vertex":
+        project = vertex_project()
+        if not project:
+            raise LLMUnavailableError("GOOGLE_CLOUD_PROJECT no configurado")
+        return VertexGenAIClient(project, vertex_location())
     if provider == "anthropic":
         from anthropic import AsyncAnthropic
 
@@ -651,3 +781,85 @@ async def call_json(
         f"{output_model.__name__}: validación falló tras reintento: {_short(last_err, 300)}",
         raw=raw,
     )
+
+
+class CriticReview(BaseModel):
+    """Salida estructurada del Crítico IA (`0_critic_validator.md`)."""
+
+    approved: bool
+    issues: list[str] = Field(default_factory=list)
+
+
+_CRITIC_PROMPT_PATH = Path(__file__).resolve().parent / "agents" / "prompts" / "0_critic_validator.md"
+
+
+def _load_critic_prompt() -> str:
+    return _CRITIC_PROMPT_PATH.read_text(encoding="utf-8").strip()
+
+
+async def call_json_verified(
+    *,
+    system: str,
+    user: str,
+    output_model: type[T],
+    step_name: str,
+    critical: bool = False,
+    client: Any | None = None,
+    model: str | None = None,
+    max_tokens: int = 4096,
+    timeout: float | None = None,
+    tools: list[dict[str, Any]] | None = None,
+) -> tuple[T, bool]:
+    """Genera JSON validado y, si aplica `LEADTIME_DOUBLE_VALIDATE`, lo audita con el Crítico IA.
+
+    Devuelve `(instancia_validada, verified)` donde `verified=True` indica que pasó por doble validación.
+    Si el generador o el crítico fallan (`LLMError`), propaga el error para que el agente use fallback.
+    """
+    candidate = await call_json(
+        system=system,
+        user=user,
+        output_model=output_model,
+        client=client,
+        model=model,
+        max_tokens=max_tokens,
+        timeout=timeout,
+        tools=tools,
+    )
+    if not should_double_validate(critical=critical):
+        return candidate, False
+
+    critic_user = (
+        f"Paso del pipeline: {step_name}\n\n"
+        f"Contexto original:\n{user}\n\n"
+        f"Salida JSON generada ({output_model.__name__}):\n"
+        f"{candidate.model_dump_json(indent=2)}"
+    )
+    review = await call_json(
+        system=_load_critic_prompt(),
+        user=critic_user,
+        output_model=CriticReview,
+        client=client,
+        model=model,
+        max_tokens=1024,
+        timeout=timeout,
+    )
+    if review.approved or not review.issues:
+        return candidate, True
+
+    issues_text = "\n".join(f"- {issue}" for issue in review.issues)
+    log.info("crítico IA pidió ajustes en %s: %s", step_name, "; ".join(review.issues))
+    refined = await call_json(
+        system=system,
+        user=(
+            f"{user}\n\n"
+            f"Borrador previo ({output_model.__name__}):\n{candidate.model_dump_json(indent=2)}\n\n"
+            f"Observaciones del Crítico IA que debes corregir:\n{issues_text}"
+        ),
+        output_model=output_model,
+        client=client,
+        model=model,
+        max_tokens=max_tokens,
+        timeout=timeout,
+        tools=tools,
+    )
+    return refined, True

@@ -156,7 +156,7 @@ const es = new EventSource(`${API}/api/analyze/stream?` +
   ```
 
 ## Proveedores LLM (`backend/app/llm.py`)
-`LEADTIME_PROVIDER` = `anthropic | gemini | ollama | none` (vacío/`auto` = autodetecta: anthropic si hay
+`LEADTIME_PROVIDER` = `vertex | anthropic | gemini | ollama | none` (vacío/`auto` = autodetecta: vertex si hay `GOOGLE_CLOUD_PROJECT` + credenciales (ADC o Cloud Run) → anthropic si hay
 `ANTHROPIC_API_KEY` real → gemini si hay `GEMINI_API_KEY` → none). La interfaz de `llm.py` que usan los
 agentes no cambió (JSON validado con Pydantic + 1 reintento + fallback determinista + circuit breaker).
 - **gemini**: endpoint OpenAI-compatible `https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`
@@ -169,3 +169,17 @@ agentes no cambió (JSON validado con Pydantic + 1 reintento + fallback determin
   falla al instante y las siguientes también (sin red) hasta que pase la espera → esos pasos salen del fallback.
 - 401/403/404 o sin conexión → circuit breaker 60 s (todo va al fallback). Las API keys nunca salen en logs ni mensajes.
 - Web search (`ENABLE_WEB_SEARCH=1`) solo aplica con `anthropic`; con otros proveedores `/api/health` devuelve `web_search=false`.
+- **vertex**: `google-genai` con `vertexai=True`. Env: `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` (default `global`; los modelos 3.x no existen en regiones),
+  `VERTEX_MODEL` (default `gemini-3.5-flash-lite`). Auth por ADC / Service Account (`roles/aiplatform.user`); nunca keys en el repo.
+- **Doble validación** (`LEADTIME_DOUBLE_VALIDATE=critical|all|off`, default `critical`): `llm.call_json_verified` pasa la salida
+  de `spec_parser`, `risk_analyst` y `rfq_writer` por el crítico (`prompts/0_critic_validator.md`). Los guardrails de Python
+  (`bom_rules`, `risk_rules`, seed de proveedores) se aplican después y siempre prevalecen sobre números del modelo.
+- `/api/health` añade `double_validate` y puede devolver `provider: "vertex"`.
+- `CORS_ORIGINS` (coma-separado) reemplaza los orígenes por defecto (`localhost:3000`, `127.0.0.1:3000`).
+
+## Despliegue GCP (Cloud Run)
+- `./scripts/deploy_gcp.sh [PROJECT_ID]`: crea/usa proyecto, vincula facturación (`BILLING_ACCOUNT`), habilita APIs
+  (run, cloudbuild, artifactregistry, aiplatform), crea Artifact Registry + SA `leadtime-runner`, construye con Cloud Build y
+  despliega `leadtime-api` (puerto 8080) y `leadtime-web` (puerto 3000, `NEXT_PUBLIC_API_URL`), y actualiza `CORS_ORIGINS`.
+  Omite `leadtime-web` si no existe `frontend/Dockerfile`.
+- Verificación: `curl -s <API_URL>/api/health | jq` (debe decir `provider: vertex`) y correr un escenario por SSE desde la web.

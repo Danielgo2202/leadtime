@@ -2,6 +2,8 @@ import type { AnalysisResult, AnalyzeRequest, Category, Health, Pace, Scenario, 
 
 /** Backend real por defecto; el mock solo se activa con NEXT_PUBLIC_USE_MOCK=1. */
 export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "1";
+/** Solo con mock: `vertex` simula Vertex AI + doble validación (para revisar la UI de F2 sin backend). */
+const MOCK_VERTEX = USE_MOCK && process.env.NEXT_PUBLIC_MOCK_ENGINE === "vertex";
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 
 /** Mismo límite que backend/app/main.py (MAX_TEXT_CHARS). Python cuenta code points. */
@@ -75,6 +77,18 @@ export type Unsubscribe = () => void;
 // Health
 // ---------------------------------------------------------------------------
 export async function getHealth(timeoutMs = 4000): Promise<Health> {
+  if (MOCK_VERTEX) {
+    return {
+      status: "ok",
+      llm_enabled: true,
+      provider: "vertex",
+      model: "gemini-2.5-flash (mock)",
+      web_search: false,
+      mode: "llm",
+      reason: null,
+      double_validate: "critical",
+    };
+  }
   if (USE_MOCK) {
     return {
       status: "ok",
@@ -229,12 +243,14 @@ function streamMock(onEvent: (ev: StreamEvent) => void, spec: SpecInput | null, 
     const schedule: { t: number; ev: StreamEvent }[] = [];
     const at = (t: number, ev: StreamEvent) => schedule.push({ t, ev });
     const asData = (x: unknown) => x as Record<string, unknown>;
-    const src = "(fallback determinista: mock)";
+    const plain = MOCK_VERTEX ? "(LLM)" : "(fallback determinista: mock)";
+    // Pasos críticos (spec, risk, rfq) con doble validación cuando se simula Vertex AI.
+    const src = MOCK_VERTEX ? "(LLM · doble validación)" : plain;
 
     at(0, { step: "spec", status: "running", message: "Interpretando el proyecto — modo mock" });
     at(1300, { step: "spec", status: "done", data: asData(result.spec), message: `Especificación lista ${src}` });
     at(1400, { step: "bom", status: "running", message: "Dimensionando equipos de largo lead time" });
-    at(3000, { step: "bom", status: "done", data: asData(result.bom), message: `BOM listo ${src}` });
+    at(3000, { step: "bom", status: "done", data: asData(result.bom), message: `BOM listo ${plain}` });
 
     // Agentes 3/4/5 "en paralelo" por categoría, con jitter determinista.
     const cats: Category[] = result.bom.items.map((i) => i.category);
@@ -252,7 +268,7 @@ function streamMock(onEvent: (ev: StreamEvent) => void, spec: SpecInput | null, 
         status: "done",
         category: cat,
         data: shortlist ? asData(shortlist) : null,
-        message: `${shortlist?.suppliers.length ?? 0} proveedores ${src}`,
+        message: `${shortlist?.suppliers.length ?? 0} proveedores ${plain}`,
       });
 
       const rStart = t0 + i * 150 + jitter(i, 3) * 300;

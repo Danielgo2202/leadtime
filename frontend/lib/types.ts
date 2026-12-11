@@ -156,11 +156,13 @@ export interface Scenario {
 export interface Health {
   status: string;
   llm_enabled: boolean;
-  provider: string; // anthropic | gemini | ollama | none
+  provider: string; // vertex | anthropic | gemini | ollama | none
   model: string;
   web_search: boolean;
   mode: "llm" | "deterministic" | string;
   reason?: string | null;
   /** true si el backend alarga el stream por defecto (modo presentación). */
   demo_pacing?: boolean;
+  /** LEADTIME_DOUBLE_VALIDATE del backend: "critical" (default) | "all" | "off". */
+  double_validate?: string | null;
 }

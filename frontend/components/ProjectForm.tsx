@@ -119,7 +119,7 @@ export function ProjectForm({
             <span className="font-semibold text-zinc-200">¿Quieres ver cómo funciona?</span> Elige un ejemplo y se
             rellenará todo por ti:
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid gap-3 sm:grid-cols-3">
             {scenarios.map((s) => {
               const active = selectedScenario === s.id;
               return (
@@ -159,7 +159,7 @@ export function ProjectForm({
         {mode === "form" ? (
           <fieldset disabled={running} className="space-y-6">
             {/* Nombre */}
-            <div className="grid grid-cols-[260px_1fr] items-center gap-6">
+            <div className="grid items-center gap-4 md:grid-cols-[260px_1fr] md:gap-6">
               <label htmlFor="f-name" className="text-lg font-semibold text-zinc-100">
                 Nombre del proyecto <span className="text-sm font-normal text-zinc-500">(opcional)</span>
               </label>
@@ -173,14 +173,14 @@ export function ProjectForm({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-5">
+            <div className="grid gap-5 md:grid-cols-2">
               <SizeField form={form} set={set} error={show("mw")} onBlur={() => touch("mw")} />
               <LocationField form={form} set={set} error={show("region")} onBlur={() => touch("region")} />
             </div>
 
             <CoolingField form={form} set={set} />
 
-            <div className="grid grid-cols-2 gap-5">
+            <div className="grid gap-5 md:grid-cols-2">
               <DateField form={form} set={set} today={today} error={show("date")} warning={warning} />
               <RedundancyField form={form} set={set} />
             </div>
@@ -458,7 +458,7 @@ function LocationField({
             ))}
           </select>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="f-region" className="mb-1 block text-sm font-medium text-zinc-400">
               {regions ? "Estado" : "Región o provincia"}
@@ -518,7 +518,7 @@ function CoolingField({ form, set }: { form: FormState; set: SetForm }) {
       title="¿Cómo se enfriarán los servidores?"
       help="Los servidores generan mucho calor. El método de enfriamiento decide qué equipos de clima necesitas."
     >
-      <div role="radiogroup" aria-label="Tipo de enfriamiento" className="grid grid-cols-4 gap-3">
+      <div role="radiogroup" aria-label="Tipo de enfriamiento" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {COOLINGS.map((c) => {
           const active = form.cooling === c;
           return (

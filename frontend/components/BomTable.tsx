@@ -5,7 +5,8 @@ import { Panel } from "./ui";
 export function BomTable({ items }: { items: BomItem[] }) {
   return (
     <Panel className="overflow-hidden">
-      <table className="w-full text-[15px]">
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[760px] text-[15px]">
         <thead>
           <tr className="border-b border-white/10 bg-black/30 text-left text-sm text-zinc-400">
             <th className="py-3 pl-4 pr-3 font-medium">Equipo</th>
@@ -30,6 +31,7 @@ export function BomTable({ items }: { items: BomItem[] }) {
           ))}
         </tbody>
       </table>
+      </div>
     </Panel>
   );
 }
